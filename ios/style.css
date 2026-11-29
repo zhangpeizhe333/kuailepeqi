@@ -25,6 +25,8 @@ html, body {
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  /* 禁止滚动链穿透与回弹：登录页不满一屏时不会被整体拖走 */
+  overscroll-behavior: none; -webkit-overflow-scrolling: auto;
 }
 button {
   font-family: inherit; font-size: inherit; color: inherit; border: none; background: none; cursor: pointer;
@@ -1362,4 +1364,19 @@ html { color-scheme: light !important; }
   }
   .btn-primary:not(:disabled), .act.primary:not(:disabled) { opacity: 1 !important; }
   .btn-primary:disabled, .act.primary:disabled { opacity: .92 !important; }
+}
+
+/* ===== 中国大陆区(CN)：隐藏全部社交/UGC 入口，仅保留单机养成 + 内购 =====
+   由原生壳在 Storefront 地区为 CN 时给 <html> 注入 .cn-store。
+   用 display:none 直接摘除入口；动态渲染的按钮也会被稳定隐藏。 */
+html.cn-store .dock-garden,          /* 首页神秘花园整行 */
+html.cn-store #gardenBtn,
+html.cn-store #mFriends,             /* 菜单里的游戏好友 */
+html.cn-store #dmBell,               /* 顶栏私信铃铛 */
+html.cn-store .comm-card,            /* 戒烟/戒酒/运动三个群聊入口卡 */
+html.cn-store .tap-ava,              /* 花园/群里点头像的加好友入口 */
+html.cn-store .dm-latest,
+html.cn-store #pcDm,
+html.cn-store .fr-acts [data-dm] {
+  display: none !important;
 }

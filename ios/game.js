@@ -2669,6 +2669,7 @@
   }
 
   function openGarden() {
+    if (window.__CN_STORE) return;  /* CN 区关闭社交 */
     if ($('#gardenOv')) return;
     const c = cloudId();
     const pending = [];                 /* 待发布的图片，最多 2 张 */
@@ -3477,6 +3478,7 @@
   /* 打开和某人的私信聊天（全屏层） */
   let dmTimer = null, dmPeer = null;
   async function openDm(peer) {
+    if (window.__CN_STORE) return;  /* CN 区关闭社交 */
     const c = cloudId();
     dmPeer = peer;
     let pendingImg = '';                /* 待发送的图片（1 张） */
@@ -3661,6 +3663,7 @@
   }
 
   async function friendsSheet() {
+    if (window.__CN_STORE) return;  /* CN 区关闭社交 */
     const c = cloudId(), d = myDays();
     sheet(`<h3>👥 游戏好友</h3>
       <p class="sheet-sub">搜昵称加好友，看对方坚持了多少天</p>
@@ -3750,6 +3753,7 @@
   /* ---------------- 顶栏私信提醒（铃铛） ---------------- */
   let dmLatest = [];
   async function dmCheck() {
+    if (window.__CN_STORE) return;  /* CN 区关闭社交轮询 */
     const bell = $('#dmBell');
     if (!bell || !$('#app') || $('#app').classList.contains('hidden')) return;
     try {
@@ -3770,6 +3774,7 @@
     dmCheck();
   }
   function dmBellSheet() {
+    if (window.__CN_STORE) return;  /* CN 区关闭社交 */
     if (!dmLatest.length) return toast('还没有收到私信', '✉️');
     if (!S.dmRead || typeof S.dmRead !== 'object') S.dmRead = {};
     sheet(`<h3>✉️ 私信</h3>
@@ -3836,6 +3841,7 @@
 
   let commTimer = null;
   async function communityView(mod) {
+    if (window.__CN_STORE) return;  /* CN 区关闭社交 */
     if ($('#communityOv')) return;
     const mt = COMM_META[mod] || COMM_META.smoke;
     const c = cloudId();
@@ -4214,5 +4220,16 @@
     } else showLogin();
   }
 
-  document.addEventListener('DOMContentLoaded', boot);
+  /* 首屏白屏兜底：脚本因网络/缓存未就绪时延迟重试，避免 boot 依赖缺失直接崩成空白页 */
+  function safeBoot(tries) {
+    try {
+      if (typeof QuitArt === 'undefined' || typeof KKI18N === 'undefined') throw new Error('deps pending');
+      boot();
+    } catch (e) {
+      if ((tries || 0) < 40) { setTimeout(function () { safeBoot((tries || 0) + 1); }, 100); }
+      else { console.error('boot failed', e); }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { safeBoot(0); });
+  else safeBoot(0);
 })();
