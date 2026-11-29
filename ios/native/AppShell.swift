@@ -53,18 +53,44 @@ final class ShellViewController: UIViewController, WKNavigationDelegate {
         content.add(AuthScriptHandler.shared, name: "google")
         cfg.userContentController = content
 
-        webView = WKWebView(frame: view.bounds, configuration: cfg)
-        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.backgroundColor = UIColor(red: 0x10/255.0, green: 0x0c/255.0, blue: 0x1e/255.0, alpha: 1)
+        webView = WKWebView(frame: .zero, configuration: cfg)
         webView.navigationDelegate = self
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        /* 关闭 iOS 橡皮筋回弹：登录页内容不满一屏时，禁止整页被上下拖动/弹动 */
+        webView.scrollView.bounces = false
+        webView.scrollView.alwaysBounceVertical = false
+        webView.scrollView.alwaysBounceHorizontal = false
+        webView.scrollView.showsVerticalScrollIndicator = false
+        webView.backgroundColor = view.backgroundColor
+        webView.isOpaque = false
         view.addSubview(webView)
+        // 网页落在安全区内：顶部避开状态栏（时间/信号/电量），彻底防止顶栏重叠
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
 
         // App 审核期间可以指向线上 iOS 版；也可以打包本地 HTML（改成 Bundle 资源 URL）
         let url = URL(string: "https://zhangpeizhe333.github.io/kuailepeqi/ios/")!
-        // 每次冷启动都强制取最新 HTML/CSS，避免 CDN 缓存导致旧样式
+        /* 使用默认缓存策略：页面内 CSS/JS 已带 Date.now() 时间戳，版本更新会自动破缓存。
+           之前用 reloadIgnoring... 强刷会让首次安装/更新后每次都全量重下（含 1.3MB 音乐），
+           资源没到位就出现短暂白屏；改为正常策略后二次打开走缓存，消除白屏。 */
         let req = URLRequest(url: url,
-                             cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
-                             timeoutInterval: 20)
+                             cachePolicy: .useProtocolCachePolicy,
+                             timeoutInterval: 25)
         webView.load(req)
+    }
+
+    /* 首屏加载失败兜底：首次安装/更新后若网络异常导致页面没起来，
+       点「重试」重新加载，避免停在空白页。 */
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        let msg = "页面加载失败，请检查网络后重试。"
+        let js = "if(!document.getElementById('__reloadBtn')){var d=document.createElement('div');d.id='__reloadBtn';d.style.cssText='position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#100c1e;color:#fff;z-index:99999;font-size:15px';d.innerHTML='<div>\\(msg)</div><button onclick=\\\"location.reload()\\\" style=\\\"padding:12px 28px;border:0;border-radius:12px;background:#ffd76a;color:#171227;font-weight:700;font-size:15px\\\">重试</button>';document.body.appendChild(d);}"
+        webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
@@ -78,6 +104,22 @@ final class ShellViewController: UIViewController, WKNavigationDelegate {
             return
         }
         decisionHandler(.allow)
+    }
+
+    /* 页面加载完成后，按 App Store 账户所在国家/地区决定是否关闭社交功能。
+       中国大陆区(CN)依政策不提供 UGC/聊天/好友等社交能力：注入 cn-store class，
+       网页据此隐藏「神秘花园/社区群聊/游戏好友/私信」入口并停止相关后台轮询。
+       非 CN 区不注入，功能保持完整。地区取自 StoreKit 的 Storefront（账户商店地区）。 */
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        Task { @MainActor in
+            let country = await Storefront.current?.countryCode
+            let isCN = (country ?? "").uppercased() == "CN"
+            print("[region] App Store country=\(country ?? "nil") isCN=\(isCN)")
+            let js = isCN
+                ? "window.__CN_STORE=true;document.documentElement.classList.add('cn-store');"
+                : "window.__CN_STORE=false;document.documentElement.classList.remove('cn-store');"
+            webView.evaluateJavaScript(js, completionHandler: nil)
+        }
     }
 }
 
