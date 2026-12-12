@@ -115,9 +115,13 @@ final class ShellViewController: UIViewController, WKNavigationDelegate {
             let country = await Storefront.current?.countryCode
             let isCN = (country ?? "").uppercased() == "CN"
             print("[region] App Store country=\(country ?? "nil") isCN=\(isCN)")
-            let js = isCN
+            let sysLang = Locale.preferredLanguages.first ?? "en"
+            let escLang = sysLang.replacingOccurrences(of: "\\", with: "\\\\")
+                                  .replacingOccurrences(of: "\"", with: "\\\"")
+            let langJS = "window.__SYS_LANG=\"\(escLang)\";"
+            let js = langJS + (isCN
                 ? "window.__CN_STORE=true;document.documentElement.classList.add('cn-store');"
-                : "window.__CN_STORE=false;document.documentElement.classList.remove('cn-store');"
+                : "window.__CN_STORE=false;document.documentElement.classList.remove('cn-store');")
             webView.evaluateJavaScript(js, completionHandler: nil)
         }
     }
