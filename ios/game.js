@@ -4168,7 +4168,7 @@
           ${new URLSearchParams(location.search).has('sync') ? `<button class="menu-row" id="mSync"><span>☁️</span><div><b>云同步</b><small>同步状态诊断（调试入口）</small></div></button>` : ''}
           ${S.acct ? '' : `<button class="menu-row" id="mRecCode"><span>🛟</span><div><b>存档找回码</b><small>${S.recCode ? esc(S.recCode) : '重装 / 换手机后凭码找回这份记录'}</small></div></button>`}
           <button class="menu-row" id="mContact"><span>✉️</span><div><b>联系我们</b><small>Zhangpeizhe333@gmail.com</small></div></button>
-          <button class="menu-row" id="mLang"><span>🌐</span><div><b>${EN ? 'Language' : '语言'}</b><small>${EN ? 'English · Chinese' : '中文 · 英文'}</small></div></button>
+          <button class="menu-row" id="mLang"><span>🌐</span><div><b>${(() => { try { return window.KKI18N.names()[window.KKI18N.lang()] || '语言'; } catch (e) { return EN ? 'Language' : '语言'; } })()}</b><small>${(() => { try { return (window.KKI18N.lang() === 'zh' ? '15 种语言可选' : '15 languages'); } catch (e) { return EN ? 'English · Chinese' : '中文 · 英文'; } })()}</small></div></button>
           <button class="menu-row danger" id="mLogout"><span>🚪</span><div><b>退出登录</b><small>记录会保留，可重新登录</small></div></button>
         </div>`);
       $('#mShare').onclick = shareSheet;

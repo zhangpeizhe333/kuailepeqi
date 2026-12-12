@@ -1380,3 +1380,52 @@ html.cn-store #pcDm,
 html.cn-store .fr-acts [data-dm] {
   display: none !important;
 }
+
+
+/* ================= 多语言（15 语种）支持 ================= */
+/* 1) 字体栈：补齐阿拉伯语 / 天城体 / 日文 / 韩文 / 繁中 / 越南语回退字体，
+      保证各语种字形一致，不出现豆腐块(□)。系统无对应字体时回退 sans-serif。 */
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC",
+    "PingFang TC", "Microsoft JhengHei", "Noto Sans TC",
+    "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP",
+    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
+    "Noto Sans Devanagari", "Mangal", "Noto Sans Arabic", "Geeza Pro", "Traditional Arabic",
+    "Noto Sans Vietnamese", "Segoe UI", sans-serif;
+}
+
+/* 2) 阿拉伯语：文字按习惯靠右，但整体布局不镜像。
+      只对文本节点设 direction:rtl + unicode-bidi:isolate，
+      flex/absolute 布局方向保持不变（不写 html[dir=rtl]）。 */
+html.lang-ar body { text-align: right; }
+html.lang-ar .sheet h3, html.lang-ar .sheet-sub { text-align: right; }
+html.lang-ar .menu-row > div { text-align: right; }
+html.lang-ar .sheet-lang-list [data-lang] { direction: rtl; unicode-bidi: isolate; }
+/* 阿语/印地语等长文本允许在按钮/标签内换行，避免撑破 */
+.btn, .menu-row b, .menu-row small, .tab, .topbar-brand .tb-wrap {
+  overflow-wrap: anywhere; word-break: break-word;
+}
+
+/* 3) 顶栏非中文品牌：允许两行、缩小字号，长语种(俄/德)不溢出 */
+.tb-wrap.tb-en { white-space: normal; max-width: 190px; }
+
+/* 4) 语言切换面板：两列网格，15 种语言快速选择，按钮不超长 */
+.sheet-lang-list {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px !important;
+  max-height: 56vh; overflow-y: auto;
+}
+.sheet-lang-list .btn {
+  padding: 10px 6px !important; font-size: 13px !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0;
+}
+
+@media (max-width: 380px) {
+  .sheet-lang-list .btn { font-size: 12px !important; padding: 9px 4px !important; }
+}
+
+/* 5) 登录页语言快捷按钮在长语言名下不挤 */
+.lang-pick button { max-width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
