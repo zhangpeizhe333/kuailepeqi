@@ -7,7 +7,7 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const pad2 = (n) => String(n).padStart(2, '0');
-  const startLabel = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}月${d.getDate()}日<span class="stat-sub">${tlPad(d.getHours())}:${tlPad(d.getMinutes())}</span>`; };
+  const startLabel = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}月${d.getDate()}日<span class="stat-sub">${pad2(d.getHours())}:${pad2(d.getMinutes())}</span>`; };
   /* 今日已得积分：打卡最多 3 分 + 逗一逗最多 2 分 = 5 分 */
   function todayPoints() {
     const d = todayStr();
@@ -24,7 +24,6 @@
   let DB = null;
   let S = null;
   let tab = 'peki';
-  let lastDay = todayStr();
   const sceneIdxs = { smoke: 0, alcohol: 0, fit: 0 };
   const infoOpen = { smoke: false, alcohol: false, fit: false };
 
@@ -94,7 +93,7 @@
     /* 云端更新：正在弹层里输入时不打断，下次切回前台再同步 */
     if (!silent && document.querySelector('.sheet-mask')) return;
     /* 整份覆盖，但保留本机的账号与云端凭据 */
-    const keep = { acct: S.acct, cloud: S.cloud, recCode: S.recCode, g: S.g };
+    const keep = { acct: S.acct, cloud: S.cloud, recCode: S.recCode };
     /* 旧版设备上传的签名还是「三页共用一个字符串」的旧格式：
        这种存档不覆盖本机已分开的三页签名，否则会把独立签名打回共用 */
     if (typeof r.save.signature !== 'object' && S.signature && typeof S.signature === 'object') {
@@ -207,20 +206,12 @@
     return s;
   }
 
-  /* ---------------- 弹层 / 提示 ----------------
-     防「幽灵点击」：手机上双击、或者弹层关闭后紧接着的那一下，
-     会因为落点上的元素已经换了，误触到下面的按钮（切标签、点菜单行）。
-     所以弹层打开后 300ms 内的点击一律吞掉，关闭后 320ms 内也吞掉。 */
-  let uiGuardUntil = 0;
-  function uiGuard(ms) { uiGuardUntil = Math.max(uiGuardUntil, Date.now() + (ms || 320)); }
-  function uiBlocked() { return Date.now() < uiGuardUntil; }
+  /* ---------------- 弹层 / 提示 ---------------- */
   function sheet(html) {
-    uiGuard(300);
     $('#sheetRoot').innerHTML = `<div class="sheet-mask in"><div class="sheet in">${html}</div></div>`;
     $('.sheet-mask').addEventListener('click', (e) => { if (e.target.classList.contains('sheet-mask')) closeSheet(); });
   }
   function closeSheet() {
-    uiGuard(320);
     $('#sheetRoot').innerHTML = '';
     if (typeof feedTimer !== 'undefined' && feedTimer) { clearInterval(feedTimer); feedTimer = null; }
   }
@@ -611,78 +602,53 @@
   }
   function acctChangePass() {
     if (!S || !S.acct) return;
-    sheet(`<h3>${LZ('🔒 修改密码', '🔒 Change password')}</h3>
-      <p class="sheet-sub">${LZ('账号：' + esc(S.acct), 'Account: ' + esc(S.acct))}</p>
+    sheet(`<h3>🔒 修改密码</h3>
+      <p class="sheet-sub">账号：${esc(S.acct)}</p>
       <div class="form">
-        <label>${LZ('当前密码', 'Current password')}</label><input id="pwOld" type="password" maxlength="32">
-        <label>${LZ('新密码', 'New password')}</label><input id="pwNew" type="password" maxlength="32" placeholder="${LZ('至少 6 位', 'At least 6 characters')}">
-        <button class="btn btn-primary btn-lg" id="pwGo" style="margin-top:12px">${LZ('保存新密码', 'Save new password')}</button>
+        <label>当前密码</label><input id="pwOld" type="password" maxlength="32">
+        <label>新密码</label><input id="pwNew" type="password" maxlength="32" placeholder="至少 6 位">
+        <button class="btn btn-primary btn-lg" id="pwGo" style="margin-top:12px">保存新密码</button>
       </div>`);
     $('#pwGo').onclick = async () => {
       const o = $('#pwOld').value, n = $('#pwNew').value;
-      if (n.length < 6) return toast(LZ('新密码至少 6 位', 'At least 6 characters'), '🔒');
+      if (n.length < 6) return toast('新密码至少 6 位', '🔒');
       const c = cloudId();
       try {
         const r = await sbRpc('pk_change_pass', { p_uid: c.uid, p_token: c.token, p_old: o, p_new: n });
-        if (r && r.ok) { closeSheet(); toast(LZ('密码已更新，记牢它', 'Password updated'), '🔒'); }
-        else if (r && r.err === 'wrong_old') toast(LZ('当前密码不对', 'Current password is wrong'), '⚠️');
-        else if (r && r.err === 'bad_new') toast(LZ('新密码至少 6 位', 'At least 6 characters'), '⚠️');
-        else toast(LZ('没改成，稍后再试', 'Could not change it — try again'), '⚠️');
-      } catch (e) { toast(LZ('连不上云端，检查一下网络', 'Cannot reach the server — check your network'), '📡'); }
+        if (r && r.ok) { closeSheet(); toast('密码已更新，记牢它', '🔒'); }
+        else if (r && r.err === 'wrong_old') toast('当前密码不对', '⚠️');
+        else if (r && r.err === 'bad_new') toast('新密码至少 6 位', '⚠️');
+        else toast('没改成，稍后再试', '⚠️');
+      } catch (e) { toast('连不上云端，检查一下网络', '📡'); }
     };
   }
   function accountSheet() {
     if (!S || !S.acct) return openAcctLogin();
-    sheet(`<h3>${LZ('🔑 我的账号', '🔑 My Account')}</h3>
-      <p class="sheet-sub">${LZ('当前账号：' + esc(S.acct) + ' · 换手机登录这个账号就能找回记录', 'Signed in as ' + esc(S.acct) + ' · sign in on a new phone to restore your data')}</p>
+    sheet(`<h3>🔑 我的账号</h3>
+      <p class="sheet-sub">当前账号：${esc(S.acct)} · 换手机登录这个账号就能找回记录</p>
       <div class="sheet-actions col">
-        <button class="btn btn-primary btn-lg" id="acctPwd">${LZ('修改密码', 'Change password')}</button>
-        <button class="btn btn-danger" id="acctDel">${LZ('注销账号并删除全部数据', 'Delete account and all data')}</button>
-      </div>
-      <p class="muted tiny" style="text-align:center;margin-top:10px">${LZ('注销后账号、打卡记录、帖子、聊天记录全部删除，无法恢复', 'This permanently deletes your account, check-ins, posts and chats. It cannot be undone.')}</p>`);
-    $('#acctPwd').onclick = acctChangePass;
-    $('#acctDel').onclick = acctDelete;
-  }
-
-  /* 注销账号：先清云端（账号凭据 + 打卡 + 帖子 + 聊天 + 好友），再删本机存档 */
-  function acctDelete() {
-    sheet(`<h3>${LZ('确定要注销账号吗？', 'Delete your account?')}</h3>
-      <p class="sheet-sub">${LZ('「' + esc(S.nickname || '玩家') + '」的账号、打卡记录、积分、小纸条、花园帖子、聊天记录会被永久删除，好友和社区里都搜不到你。此操作不可恢复。', 'Everything for "' + esc(S.nickname || 'Player') + '" — account, check-ins, points, notes, garden posts and chats — will be deleted for good. Friends and the community will no longer find you. This cannot be undone.')}</p>
-      <p class="sheet-sub">${LZ('如果只是想删掉某条帖子或聊天，可以在对应页面单独删除，不必注销账号。', 'If you only want to remove a post or a chat, delete it on that page instead — no need to delete the account.')}</p>
-      <div class="sheet-actions">
-        <button class="btn btn-ghost" id="acctDelNo">${LZ('再想想', 'Cancel')}</button>
-        <button class="btn btn-danger" id="acctDelYes">${LZ('确认注销', 'Delete')}</button>
+        <button class="btn btn-primary btn-lg" id="acctPwd">修改密码</button>
       </div>`);
-    $('#acctDelNo').onclick = accountSheet;
-    $('#acctDelYes').onclick = async () => {
-      const btn = $('#acctDelYes');
-      btn.disabled = true; btn.textContent = LZ('正在删除…', 'Deleting…');
-      const id = DB.current;
-      try { await purgeCloud(S); } catch (e) {}
-      try { if (id) delete DB.accounts[id]; DB.current = null; persist(); } catch (e) {}
-      closeSheet();
-      toast(LZ('账号与全部数据已删除', 'Account and all data deleted'), '🗑️');
-      setTimeout(() => location.reload(), 900);
-    };
+    $('#acctPwd').onclick = acctChangePass;
   }
 
   function logout() {
-    sheet(`<h3>${LZ('退出当前账号？', 'Log out?')}</h3><p class="sheet-sub">${LZ('退出后这份坚持记录会保留，重新登录即可继续。', 'Your records stay on this device — log back in to continue.')}</p>
-      <div class="sheet-actions"><button class="btn btn-ghost" id="noOut">${LZ('取消', 'Cancel')}</button>
-      <button class="btn btn-danger" id="yesOut">${LZ('退出登录', 'Log out')}</button></div>`);
+    sheet(`<h3>退出当前账号？</h3><p class="sheet-sub">退出后这份坚持记录会保留，重新登录即可继续。</p>
+      <div class="sheet-actions"><button class="btn btn-ghost" id="noOut">取消</button>
+      <button class="btn btn-danger" id="yesOut">退出登录</button></div>`);
     $('#noOut').onclick = closeSheet;
     $('#yesOut').onclick = () => { DB.current = null; persist(); location.reload(); };
   }
   function resetModule(mod) {
-    const names = { smoke: LZ('戒烟', 'smoking'), alcohol: LZ('戒酒', 'drinking'), fit: LZ('运动', 'workout') };
-    sheet(`<h3>${LZ('重新开始' + names[mod] + '？', 'Restart ' + names[mod] + '?')}</h3><p class="sheet-sub">${LZ('会清空' + names[mod] + '的全部打卡记录和开始时间，不能撤销。', 'This clears all your ' + names[mod] + ' check-ins and start date. It cannot be undone.')}</p>
-      <div class="sheet-actions"><button class="btn btn-ghost" id="noReset">${LZ('取消', 'Cancel')}</button>
-      <button class="btn btn-danger" id="yesReset">${LZ('重新开始', 'Restart')}</button></div>`);
+    const names = { smoke: '戒烟', alcohol: '戒酒', fit: '运动' };
+    sheet(`<h3>重新开始${names[mod]}？</h3><p class="sheet-sub">会清空${names[mod]}的全部打卡记录和开始时间，不能撤销。</p>
+      <div class="sheet-actions"><button class="btn btn-ghost" id="noReset">取消</button>
+      <button class="btn btn-danger" id="yesReset">重新开始</button></div>`);
     $('#noReset').onclick = closeSheet;
     $('#yesReset').onclick = () => {
       S[mod] = null;
       persist(); closeSheet();
-      toast(LZ('已重新开始' + names[mod], 'Restarted ' + names[mod]), '🌱');
+      toast(`已重新开始${names[mod]}`, '🌱');
       render();
     };
   }
@@ -695,7 +661,6 @@
     if (window.QuitMusic && QuitMusic.enabled()) QuitMusic.play();
     /* 静默把昵称和天数同步到云端，好友才搜得到 */
     setTimeout(() => { if (S && S.nickname) sbSync().catch(() => {}); }, 2500);
-    setTimeout(() => { logCloudPull().catch(() => {}); }, 4000);
     /* 同账号三端同步：已有本机存档直接进 App 时，也拉一次云端最新记录 */
     setTimeout(() => { if (S && S.acct) savePullAndApply(true); }, 1200);
     /* 静默生成存档找回码，重装/换机可凭码找回 */
@@ -1054,13 +1019,12 @@
         ${statsRow([['BMI', bmi.toFixed(1)], ['身材', bmi > 23.9 ? '偏胖' : bmi < 18.5 ? '偏瘦' : '完美'], ['已坚持', Math.max(0, Math.floor((Date.now() - c.started) / DAY)) + ' 天'], ['开始日期', (() => { const d = new Date(c.started); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; })()]])}
       </div>
       ${communityCard('fit')}
-      ${logCard()}
       ${infoCard('fit', '健身', `
         <div><label>身高（cm）</label><input id="fH" type="number" min="50" max="250" value="${c.h}"></div>
         <div><label>体重（kg）</label><input id="fW" type="number" min="10" max="400" step="0.1" value="${c.w}"></div>
         <div style="flex-basis:100%"><label>个性签名</label><input id="fSign" maxlength="20" value="${esc(S.signature.fit || '')}"></div>`)}
     `;
-    bindScene(); bindTitle(FIT_TITLES, 'fit'); bindLog();
+    bindScene(); bindTitle(FIT_TITLES, 'fit');
     const kidBox = () => $('.scene-kid');
     $$('.act').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.act;
@@ -1102,598 +1066,6 @@
       toast(bmi > 23.9 ? '胖成球的小盆友来陪你练！' : bmi < 18.5 ? '瘦成棍的小盆友来陪你吃！' : '完美身材的小伙伴来啦！', '🏃');
       render();
     };
-  }
-
-  /* ---------------- 训练日志 v2：健身/有氧/HIIT + 28天记录 + 云同步 ---------------- */
-  function fitLog() {
-    if (!S.fit.tlog || typeof S.fit.tlog !== 'object') S.fit.tlog = { hist: [] };
-    if (!Array.isArray(S.fit.tlog.hist)) S.fit.tlog.hist = [];
-    return S.fit.tlog;
-  }
-  function LZ(zh, en) { return (window.KKI18N && KKI18N.lang() === 'en') ? en : zh; }
-  function tlPad(n) { return String(n).padStart(2, '0'); }
-  function fmtSec(sec) { sec = Math.max(0, Math.floor(sec)); const m = Math.floor(sec / 60), s = sec % 60; return tlPad(m) + ':' + tlPad(s); }
-  function pruneLog() {
-    const L = fitLog(), cutoff = Date.now() - 28 * DAY;
-    L.hist = L.hist.filter((r) => (r.ts || 0) >= cutoff).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 200);
-  }
-  function saveRec(rec) {
-    rec.id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-    rec.ts = Date.now(); rec.d = todayStr();
-    const L = fitLog(); L.hist.unshift(rec); pruneLog(); persist(); logCloudPush();
-  }
-  function logCloudPush() {
-    const c = cloudId(); if (!c || !c.uid) return Promise.resolve();
-    return sbRpc('pk_log_set', { p_uid: c.uid, p_token: c.token, p_data: { hist: fitLog().hist } }).catch(() => {});
-  }
-  async function logCloudPull() {
-    const c = cloudId(); if (!c || !c.uid) return;
-    try {
-      const r = await sbRpc('pk_log_get', { p_uid: c.uid, p_token: c.token });
-      const h = r && r.hist;
-      if (!Array.isArray(h) || !h.length) return;
-      const L = fitLog(), map = {};
-      for (const x of L.hist) map[x.id] = x;
-      for (const x of h) if (!map[x.id] || (x.ts || 0) > (map[x.id].ts || 0)) map[x.id] = x;
-      L.hist = Object.values(map).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-      pruneLog(); persist();
-    } catch (e) {}
-  }
-  const LOG_TYPES = { strength: ['💪', '健身训练', 'Strength'], cardio: ['🏃', '有氧训练', 'Cardio'], hiit: ['🔥', 'HIIT', 'HIIT'] };
-  function logCard() {
-    return `<div class="card"><h3>🏋️ ${LZ('训练日志', 'Training Log')}</h3>
-      <p class="muted tiny" style="margin:0">${LZ('训练记录只保存在「运动记录」里，点进去看详细的动作和时长', 'Records are kept in History — tap in for exercises and time.')}</p>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-        <button class="btn btn-primary" id="logTrain">🏃 ${LZ('运动训练', 'Train')}</button>
-        <button class="btn btn-ghost" id="logRec3">📅 ${LZ('运动记录', 'History')}</button>
-      </div></div>`;
-  }
-  function bindLog() {
-    const a = $('#logTrain'); if (a) a.onclick = logTrainSheet;
-    const b = $('#logRec3'); if (b) b.onclick = () => woOpen('hist');
-  }
-  function logTrainSheet() {
-    const btn = (k) => { const [ico, zh, en] = LOG_TYPES[k]; return `<button class="btn btn-primary btn-lg" style="margin-top:10px" data-wo="${k}">${ico} ${LZ(zh, en)}</button>`; };
-    sheet(`<h3>🏋️ ${LZ('选择训练类型', 'Choose a workout type')}</h3>
-      <div style="display:flex;flex-direction:column;gap:2px;margin-top:8px">${btn('strength')}${btn('cardio')}${btn('hiit')}</div>`);
-    $$('[data-wo]').forEach((b) => { b.onclick = () => woOpen(b.dataset.wo); });
-  }
-  /* ----- 训练全屏页 ----- */
-  const TL = { timer: null, view: 'run', kind: 'strength', detail: null };
-  function woStyle() {
-    if ($('#woStyle')) return;
-    const st = document.createElement('style'); st.id = 'woStyle';
-    st.textContent = `
-    #woRoot{position:fixed;inset:0;z-index:9998;background:#141126;color:#f2f2f8;overflow-y:auto;-webkit-overflow-scrolling:touch}
-    .wo-top{display:flex;align-items:center;gap:10px;padding:12px 14px;position:sticky;top:0;background:rgba(20,17,38,.97);z-index:5}
-    .wo-back{font-size:24px;background:none;border:none;color:#fff;padding:2px 8px;cursor:pointer}
-    .wo-h1{flex:1;text-align:center;font-size:16px;font-weight:700}
-    .wo-add{background:#5b8def;border:none;color:#fff;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
-    .wo-timer{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
-    .wo-clock{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
-    .wo-clock.sm{font-size:28px}
-    .wo-btn{padding:10px 16px;border-radius:12px;border:none;font-size:14px;font-weight:600;cursor:pointer}
-    .wo-btn.go{background:#5b8def;color:#fff}
-    .wo-btn.gh{background:rgba(255,255,255,.14);color:#fff}
-    .wo-btn.fin{background:#3ecf8e;color:#06281a}
-    .wo-btn.del{background:#ff5a5a;color:#fff}
-    .wo-act{display:flex;gap:10px;margin:12px 14px 0}
-    .wo-act .wo-btn{flex:1;padding:12px;font-size:15px;border-radius:13px}
-    .wo-hint{text-align:center;color:#8f88b8;font-size:12px;margin:10px 14px 8px;line-height:1.5}
-    .wo-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px;margin:10px 14px}
-    .wo-row{display:flex;gap:6px;align-items:center;margin-top:8px}
-    .wo-in{flex:1;min-width:0;padding:9px 2px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;text-align:center;font-size:14px;box-sizing:border-box}
-    .wo-in.sm{flex:.58}
-    .wo-in.nm{flex:2;text-align:left;padding:9px 10px}
-    .wo-tag{flex:0 0 46px;font-size:12px;font-weight:700;color:#aeb4ff;white-space:nowrap}
-    .wo-mini{background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
-    .wo-txt{background:none;border:none;color:#ff7d7d;font-size:13px;font-weight:700;padding:6px 2px;cursor:pointer;white-space:nowrap}
-    .wo-x{background:none;border:none;color:#ff7d7d;font-size:17px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 14px}
-    .ring{cursor:pointer;user-select:none;flex:0 0 42px}
-    .ring text{fill:#fff;font-size:11px;font-weight:700}
-    .hist-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
-    .hist-row:active{background:rgba(255,255,255,.05)}
-    .hist-main{flex:1;min-width:0}
-    .hist-main b{display:block;font-size:14px}
-    .hist-main small{color:#a9a3cc;font-size:12px}
-    .hist-date{flex:0 0 76px;text-align:right;font-size:11px;color:#8f88b8}
-    .hiit-top{text-align:center;padding:18px 14px 2px}
-    .hiit-round{font-size:15px;color:#aeb4ff;font-weight:700}
-    .hiit-state{font-size:28px;font-weight:800;margin-top:4px}
-    .hiit-big{font-size:min(26vw,160px);font-weight:900;text-align:center;font-variant-numeric:tabular-nums;line-height:1.12}
-    .hiit-total{text-align:center;color:#8f88b8;font-size:13px}
-    .hiit-total b{color:#cfcae8}
-    .hiit-btns{display:flex;flex-direction:column;gap:10px;padding:18px 22px 8px}
-    .hiit-btns .wo-btn{padding:15px;border-radius:15px;font-size:16px}
-    .hiit-btns .semi{background:rgba(255,255,255,.16);color:#fff}
-    .det-top{text-align:center;padding:18px 14px 6px}
-    .det-type{font-size:21px;font-weight:800}
-    .det-date{color:#8f88b8;font-size:12px;margin-top:5px}
-    .det-time{margin-top:12px;font-size:14px;color:#cfcae8}
-    .det-time b{font-size:19px;color:#3ecf8e;margin-left:4px}
-    .det-list{margin:12px 14px 0;background:rgba(255,255,255,.05);border-radius:14px;padding:2px 12px}
-    .det-row{padding:11px 0;border-bottom:1px dashed rgba(255,255,255,.12)}
-    .det-row:last-child{border-bottom:none}
-    .det-h{display:flex;justify-content:space-between;font-size:14px;gap:10px}
-    .det-h span{color:#a9a3cc;font-size:12px;white-space:nowrap}
-    .det-s{color:#a9a3cc;font-size:12px;margin-top:4px}
-    .wo-mask{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:26px}
-    .wo-dlg{width:100%;max-width:320px;background:#221d3c;border-radius:16px;padding:20px 18px;color:#f2f2f8;box-shadow:0 18px 50px rgba(0,0,0,.55)}
-    .wo-dlg p{margin:0 0 16px;font-size:15px;line-height:1.55;text-align:center}
-    .wo-dlg-btns{display:flex;gap:10px}
-    .wo-dlg-btns .wo-btn{flex:1;padding:11px}
-    `;
-    document.head.appendChild(st);
-  }
-  function woClockHTML(id, secs) { return `<div class="wo-clock" id="${id}">${fmtSec(secs || 0)}</div>`; }
-  function woTimerRow(id, secs) {
-    return `<div class="wo-timer">${woClockHTML(id, secs)}
-      <button class="wo-btn go" data-woact="toggle">${TL.run ? LZ('暂停', 'Pause') : LZ('开始', 'Start')}</button>
-      <button class="wo-btn gh" data-woact="reset">${LZ('重置', 'Reset')}</button></div>`;
-  }
-  function woSecs() { return TL.acc + (TL.run ? (Date.now() - TL.t0) / 1000 : 0); }
-  function woPaintClock() { const c = $('#woClock'); if (c) c.textContent = fmtSec(woSecs()); }
-  /* 同一时间只允许一个计时器在跑：开始新的，就把其他的先暂停（时间保留，不会丢） */
-  function stopOtherTimers(keep) {
-    if (keep !== 'main' && TL.run) { TL.acc = woSecs(); TL.run = false; TL.t0 = null; }
-    for (const rid in TL.rings) {
-      const st = TL.rings[rid];
-      if (rid !== keep && st && st.run) { st.done += (Date.now() - st.t0) / 1000; st.run = false; st.t0 = null; }
-    }
-    TL.cards.forEach((c, ci) => {
-      if ('c' + ci !== keep && c.run) { c.acc = cardSecs(c); c.run = false; c.t0 = null; }
-    });
-  }
-  function paintTimers() {
-    const b = $('[data-woact="toggle"]');
-    if (b) b.textContent = TL.run ? LZ('暂停', 'Pause') : LZ('开始', 'Start');
-    TL.cards.forEach((c, ci) => {
-      const el = $(`[data-woact="ctoggle"][data-ci="${ci}"]`);
-      if (el) el.textContent = c.run ? LZ('暂停', 'Pause') : LZ('开始', 'Start');
-      cardPaint(ci);
-    });
-    for (const rid in TL.rings) ringPaint(rid);
-    woPaintClock();
-  }
-  function woToggle() {
-    if (TL.run) { TL.acc = woSecs(); TL.run = false; TL.t0 = null; }
-    else { stopOtherTimers('main'); TL.t0 = Date.now(); TL.run = true; }
-    paintTimers();
-  }
-  function woReset() {
-    TL.acc = 0; TL.run = false; TL.t0 = null;
-    paintTimers();
-  }
-  /* 组间休息圆环 */
-  function ringState(rid) {
-    if (!TL.rings[rid]) TL.rings[rid] = { total: 0, done: 0, t0: null, run: false, mk: '' };
-    return TL.rings[rid];
-  }
-  function ringRemain(r) { return Math.max(0, r.total - (r.done + (r.run ? (Date.now() - r.t0) / 1000 : 0))); }
-  function ringHTML(rid) {
-    const st = ringState(rid);
-    const rem = ringRemain(st), pct = st.total > 0 ? Math.min(1, 1 - rem / st.total) : 0;
-    return `<svg class="ring" viewBox="0 0 48 48" width="42" height="42" data-rid="${rid}">
-      <circle cx="24" cy="24" r="20" fill="#0d0b1a" stroke="#000" stroke-width="4"></circle>
-      <circle class="ring-fg" data-rfg="${rid}" cx="24" cy="24" r="20" fill="none" stroke="#5b8def" stroke-width="5" stroke-linecap="round"
-        stroke-dasharray="125.66" stroke-dashoffset="${(125.66 * pct).toFixed(1)}" transform="rotate(-90 24 24)"></circle>
-      <text data-rtx="${rid}" x="24" y="27" text-anchor="middle">${st.total > 0 ? fmtSec(Math.ceil(rem)) : '--:--'}</text></svg>`;
-  }
-  function ringPaint(rid) {
-    const st = TL.rings[rid]; if (!st) return;
-    const rem = ringRemain(st), pct = st.total > 0 ? Math.min(1, 1 - rem / st.total) : 0;
-    const tx = $(`[data-rtx="${rid}"]`), fg = $(`[data-rfg="${rid}"]`);
-    if (tx) tx.textContent = st.total > 0 ? fmtSec(Math.ceil(rem)) : '--:--';
-    if (fg) fg.setAttribute('stroke-dashoffset', String((125.66 * pct).toFixed(1)));
-  }
-  function woOpen(kind) {
-    closeSheet(); woStyle();
-    TL.kind = kind === 'hist' ? 'hist' : kind;
-    TL.view = kind === 'hist' ? 'hist' : 'run';
-    TL.detail = null;
-    TL.acc = 0; TL.run = false; TL.t0 = null;
-    TL.rings = {};
-    TL.blocks = [{ name: '', sets: [{ kg: '', reps: '', m: '', s: '' }] }];
-    TL.cards = [{ title: '', acc: 0, t0: null, run: false }];
-    TL.h = { steps: [{ n: '', m: '', s: '' }], idx: 0, done: 0, run: false, t0: null };
-    if (!$('#woRoot')) { const d = document.createElement('div'); d.id = 'woRoot'; document.body.appendChild(d); }
-    woRender();
-    if (TL.timer) clearInterval(TL.timer);
-    TL.timer = setInterval(woTick, 500);
-  }
-  function woClose() { if (TL.timer) { clearInterval(TL.timer); TL.timer = null; } const d = $('#woRoot'); if (d) d.remove(); render(); }
-  function woTop(right) {
-    const name = TL.kind === 'cardio' ? LZ('有氧训练', 'Cardio') : TL.kind === 'hiit' ? 'HIIT' : LZ('健身训练', 'Strength');
-    return `<div class="wo-top"><button class="wo-back" data-woact="back">←</button>
-      <div class="wo-h1">${name}</div>${right || ''}</div>`;
-  }
-  function woRender() {
-    const r = $('#woRoot'); if (!r) return;
-    if (TL.view === 'hist') return woRenderHist(r);
-    if (TL.view === 'detail') return woRenderDetail(r);
-    if (TL.kind === 'cardio') return woRenderCardio(r);
-    if (TL.kind === 'hiit') return woRenderHiit(r);
-    return woRenderStrength(r);
-  }
-  function woConfirm(msg, onOk) {
-    const d = document.createElement('div');
-    d.className = 'wo-mask';
-    d.innerHTML = `<div class="wo-dlg"><p>${esc(msg)}</p>
-      <div class="wo-dlg-btns"><button class="wo-btn gh" data-no>${LZ('取消', 'Cancel')}</button>
-      <button class="wo-btn del" data-yes>${LZ('删除', 'Delete')}</button></div></div>`;
-    document.body.appendChild(d);
-    d.querySelector('[data-no]').onclick = () => d.remove();
-    d.querySelector('[data-yes]').onclick = () => { d.remove(); onOk(); };
-    d.onclick = (e) => { if (e.target === d) d.remove(); };
-  }
-  /* ----- 健身训练 ----- */
-  function woRenderStrength(r) {
-    const boxes = TL.blocks.map((b, bi) => {
-      const sets = b.sets.map((s, si) => {
-        const rid = 'r' + bi + '_' + si;
-        const st = ringState(rid);
-        const total = (parseInt(s.m, 10) || 0) * 60 + (parseInt(s.s, 10) || 0);
-        const mk = String(s.m) + '|' + String(s.s);
-        if (st.mk !== mk) { st.mk = mk; st.total = total; st.done = 0; st.run = false; st.t0 = null; }
-        return `<div class="wo-row"><span class="wo-tag">${LZ('第' + (si + 1) + '组', 'Set ' + (si + 1))}</span>
-          <input class="wo-in" data-bk="${bi}" data-set="${si}" data-f="kg" inputmode="decimal" placeholder="kg" value="${esc(s.kg)}">
-          <input class="wo-in" data-bk="${bi}" data-set="${si}" data-f="reps" inputmode="numeric" placeholder="${LZ('次', 'reps')}" value="${esc(s.reps)}">
-          <input class="wo-in sm" data-bk="${bi}" data-set="${si}" data-f="m" inputmode="numeric" placeholder="${LZ('分', 'm')}" value="${esc(s.m)}">
-          <input class="wo-in sm" data-bk="${bi}" data-set="${si}" data-f="s" inputmode="numeric" placeholder="${LZ('秒', 's')}" value="${esc(s.s)}">
-          ${ringHTML(rid)}
-          ${b.sets.length > 1 ? `<button class="wo-x" data-woact="delset" data-bk="${bi}" data-set="${si}">×</button>` : ''}</div>`;
-      }).join('');
-      return `<div class="wo-box">
-        <div class="wo-row" style="margin-top:0">
-          <input class="wo-in nm" data-bk="${bi}" data-f="name" maxlength="16" placeholder="${LZ('动作名称，如 深蹲', 'Exercise, e.g. Squat')}" value="${esc(b.name)}">
-          <button class="wo-txt" data-woact="delbox" data-bk="${bi}">${LZ('删除', 'Delete')}</button></div>
-        ${sets}
-        <div style="text-align:right;margin-top:8px"><button class="wo-mini" data-woact="addset" data-bk="${bi}">＋ ${LZ('新增一组', 'Add set')}</button></div></div>`;
-    }).join('');
-    r.innerHTML = woTop('')
-      + woTimerRow('woClock', TL.acc)
-      + `<div class="wo-act"><button class="wo-btn go" data-woact="addbox">＋ ${LZ('新增动作', 'Add exercise')}</button>
-         <button class="wo-btn fin" data-woact="finish">${LZ('完成训练', 'Finish')}</button></div>`
-      + `<p class="wo-hint">${LZ('kg · 次数 · 组间休息（分/秒）都要填，点圆圈开始倒计时', 'Fill kg, reps and rest time (min/sec). Tap the circle to count down.')}</p>`
-      + boxes;
-    woBind(r);
-    r.querySelectorAll('[data-f]').forEach((el) => {
-      el.oninput = () => {
-        const bi = +el.dataset.bk, f = el.dataset.f;
-        if (f === 'name') { TL.blocks[bi].name = el.value; return; }
-        const si = +el.dataset.set;
-        TL.blocks[bi].sets[si][f] = el.value;
-        if (f === 'm' || f === 's') {
-          const rid = 'r' + bi + '_' + si, st = ringState(rid), s = TL.blocks[bi].sets[si];
-          st.total = (parseInt(s.m, 10) || 0) * 60 + (parseInt(s.s, 10) || 0);
-          st.done = 0; st.run = false; st.t0 = null;
-          st.mk = String(s.m) + '|' + String(s.s);
-          ringPaint(rid);
-        }
-      };
-    });
-    r.querySelectorAll('.ring').forEach((el) => {
-      el.onclick = () => {
-        const rid = el.dataset.rid, st = ringState(rid);
-        if (st.total <= 0) return toast(LZ('先填组间休息时间', 'Set a rest time first'), '⏱️');
-        if (st.run) { st.done += (Date.now() - st.t0) / 1000; st.run = false; st.t0 = null; ringPaint(rid); return; }
-        stopOtherTimers(rid);                       /* 别的计时先停 */
-        if (st.done >= st.total) st.done = 0;
-        st.t0 = Date.now(); st.run = true;
-        paintTimers();
-      };
-    });
-  }
-  /* ----- 有氧训练 ----- */
-  function cardSecs(c) { return (c.acc || 0) + (c.run ? (Date.now() - c.t0) / 1000 : 0); }
-  function cardPaint(ci) {
-    const el = $(`[data-cdclk="${ci}"]`), c = TL.cards[ci];
-    if (el && c) el.textContent = fmtSec(cardSecs(c));
-  }
-  function woRenderCardio(r) {
-    const blocks = TL.cards.map((c, ci) => `<div class="wo-box">
-      <div class="wo-row" style="margin-top:0">
-        <input class="wo-in nm" data-cd="${ci}" data-f="title" maxlength="16" placeholder="${LZ('训练名称，如 跑步', 'Name, e.g. Run')}" value="${esc(c.title || '')}">
-        <button class="wo-txt" data-woact="delcard" data-ci="${ci}">${LZ('删除', 'Delete')}</button></div>
-      <div class="wo-timer" style="margin:10px 0 0"><div class="wo-clock sm" data-cdclk="${ci}">${fmtSec(cardSecs(c))}</div>
-        <button class="wo-btn go" data-woact="ctoggle" data-ci="${ci}">${c.run ? LZ('暂停', 'Pause') : LZ('开始', 'Start')}</button>
-        <button class="wo-btn gh" data-woact="creset" data-ci="${ci}">${LZ('重置', 'Reset')}</button></div></div>`).join('');
-    r.innerHTML = woTop('')
-      + `<div class="wo-act"><button class="wo-btn go" data-woact="addcard">＋ ${LZ('新增训练', 'Add cardio')}</button>
-         <button class="wo-btn fin" data-woact="cfinish">${LZ('完成训练', 'Finish')}</button></div>`
-      + `<p class="wo-hint">${LZ('每个训练单独计时，完成后一起保存，记录里算作几个动作', 'Each block times itself; saved together as separate items.')}</p>`
-      + blocks;
-    woBind(r);
-    r.querySelectorAll('[data-cd][data-f]').forEach((el) => { el.oninput = () => { TL.cards[+el.dataset.cd].title = el.value; }; });
-  }
-  /* ----- HIIT ----- */
-  function hStepSecs(st) { return (parseInt(st.m, 10) || 0) * 60 + (parseInt(st.s, 10) || 0); }
-  function hPlan() { return TL.h.steps.reduce((t, st) => t + hStepSecs(st), 0); }
-  function hRemain() {
-    const h = TL.h, st = h.steps[h.idx];
-    const total = st ? hStepSecs(st) : 0;
-    return Math.max(0, total - (h.done + (h.run ? (Date.now() - h.t0) / 1000 : 0)));
-  }
-  function hElapsed() {
-    const h = TL.h;
-    let t = 0;
-    for (let i = 0; i < h.idx && i < h.steps.length; i++) t += hStepSecs(h.steps[i]);
-    if (h.idx < h.steps.length) t += Math.max(0, hStepSecs(h.steps[h.idx]) - hRemain());
-    return t;
-  }
-  function hiitPaint() {
-    const h = TL.h, n = h.steps.length, i = Math.min(h.idx + 1, n), st = h.steps[h.idx];
-    const finished = h.idx >= n;
-    const set = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
-    set('#hiitRound', LZ('第 ' + i + ' / ' + n + ' 轮', 'Round ' + i + ' / ' + n));
-    set('#hiitState', finished ? LZ('训练完成', 'Done!') : ((st && String(st.n).trim()) || LZ('全力冲刺', 'ALL OUT')));
-    set('#hiitBig', finished ? '00:00' : fmtSec(hRemain()));
-    set('#hiitPlan', fmtSec(hPlan()));
-    set('#hiitElapsed', fmtSec(hElapsed()));
-    const b = $('[data-woact="htoggle"]');
-    if (b) b.textContent = h.run ? LZ('暂停', 'Pause') : (h.idx > 0 || h.done > 0 ? LZ('继续', 'Resume') : LZ('开始', 'Start'));
-  }
-  function woRenderHiit(r) {
-    const h = TL.h, n = h.steps.length, i = Math.min(h.idx + 1, n), st = h.steps[h.idx];
-    const finished = h.idx >= n;
-    const rows = h.steps.map((x, k) => `<div class="wo-row" style="margin-top:8px">
-      <input class="wo-in nm" data-hs="${k}" data-f="n" maxlength="12" placeholder="${LZ('动作名称（不填默认全力冲刺）', 'Name (default ALL OUT)')}" value="${esc(x.n)}">
-      <input class="wo-in sm" data-hs="${k}" data-f="m" inputmode="numeric" placeholder="${LZ('分', 'm')}" value="${esc(x.m)}">
-      <input class="wo-in sm" data-hs="${k}" data-f="s" inputmode="numeric" placeholder="${LZ('秒', 's')}" value="${esc(x.s)}">
-      ${n > 1 ? `<button class="wo-x" data-woact="delstep" data-i="${k}">×</button>` : ''}</div>`).join('');
-    r.innerHTML = woTop(`<button class="wo-add" data-woact="addstep">＋ ${LZ('添加动作', 'Add')}</button>`)
-      + `<div class="hiit-top"><div class="hiit-round" id="hiitRound">${LZ('第 ' + i + ' / ' + n + ' 轮', 'Round ' + i + ' / ' + n)}</div>
-        <div class="hiit-state" id="hiitState">${finished ? LZ('训练完成', 'Done!') : ((st && String(st.n).trim()) || LZ('全力冲刺', 'ALL OUT'))}</div></div>
-      <div class="hiit-big" id="hiitBig">${finished ? '00:00' : fmtSec(hRemain())}</div>
-      <div class="hiit-total">${LZ('总时长', 'Total')} <b id="hiitPlan">${fmtSec(hPlan())}</b> · ${LZ('已进行', 'Elapsed')} <b id="hiitElapsed">${fmtSec(hElapsed())}</b></div>
-      <div class="hiit-btns">
-        <button class="wo-btn semi" data-woact="htoggle">${h.run ? LZ('暂停', 'Pause') : (h.idx > 0 || h.done > 0 ? LZ('继续', 'Resume') : LZ('开始', 'Start'))}</button>
-        <button class="wo-btn fin" data-woact="hfinish">${LZ('完成训练', 'Finish')}</button>
-      </div>
-      <p class="wo-hint" style="margin-top:16px">${LZ('按顺序从上到下进行，每个动作的时长都能单独改', 'Steps run top to bottom; each step has its own duration.')}</p>
-      <div class="wo-box">${rows}</div>`;
-    woBind(r);
-    r.querySelectorAll('[data-hs]').forEach((el) => {
-      el.oninput = () => {
-        const k = +el.dataset.hs, f = el.dataset.f;
-        TL.h.steps[k][f] = el.value;
-        if (f !== 'n' && k === TL.h.idx && (TL.h.run || TL.h.done)) { TL.h.run = false; TL.h.done = 0; TL.h.t0 = null; }
-        hiitPaint();
-      };
-    });
-  }
-  /* ----- 运动记录（28 天） ----- */
-  function woStamp(ts) {
-    const d = new Date(ts || Date.now());
-    return tlPad(d.getMonth() + 1) + '-' + tlPad(d.getDate()) + ' ' + tlPad(d.getHours()) + ':' + tlPad(d.getMinutes());
-  }
-  function woTypeName(t) { const d = LOG_TYPES[t] || ['📝', '训练', 'Workout']; return d[0] + ' ' + LZ(d[1], d[2]); }
-  function woRecItems(rec) { return Array.isArray(rec.items) ? rec.items : []; }
-  function woRecTime(rec) { return rec.secs > 0 ? fmtSec(rec.secs) : LZ('无', 'None'); }
-  function woRecBrief(rec) {
-    const n = woRecItems(rec).length;
-    return (n ? n + LZ(' 个动作 · ', ' items · ') : '') + LZ('时长 ', 'Time ') + woRecTime(rec);
-  }
-  function woRenderHist(r) {
-    const H = fitLog().hist.slice();
-    const rows = H.length ? H.map((rec) => `<div class="hist-row" data-rec="${rec.id}">
-        <div class="hist-main"><b>${woTypeName(rec.t)}</b><small>${esc(woRecBrief(rec))}</small></div>
-        <span class="hist-date">${esc(woStamp(rec.ts))}</span>
-        <button class="wo-txt" data-woact="delrec" data-id="${rec.id}">${LZ('删除', 'Delete')}</button></div>`).join('')
-      : `<p class="wo-hint" style="margin-top:30px">${LZ('最近 28 天还没有记录', 'No records in the last 28 days.')}</p>`;
-    r.innerHTML = `<div class="wo-top"><button class="wo-back" data-woact="back">←</button>
-        <div class="wo-h1">${LZ('运动记录', 'History')}</div></div>
-      <div style="font-size:11px;color:#8f88b8;padding:8px 14px 0">${LZ('最近 28 天', 'Last 28 days')}</div>`
-      + rows;
-    woBind(r);
-    r.querySelectorAll('[data-rec]').forEach((el) => {
-      el.onclick = (e) => {
-        if (e.target.closest('[data-woact]')) return;
-        TL.detail = el.dataset.rec; TL.view = 'detail'; woRender();
-      };
-    });
-  }
-  function woRenderDetail(r) {
-    const rec = fitLog().hist.find((x) => x.id === TL.detail);
-    if (!rec) { TL.view = 'hist'; return woRenderHist(r); }
-    const items = woRecItems(rec);
-    const rows = items.length ? items.map((it, i) => `<div class="det-row">
-        <div class="det-h"><b>${i + 1}. ${esc(it.name || LZ('未命名动作', 'Untitled'))}</b>
-          <span>${it.secs > 0 ? fmtSec(it.secs) : ''}</span></div>
-        ${Array.isArray(it.sets) ? it.sets.map((s, k) => `<div class="det-s">${LZ('第' + (k + 1) + '组', 'Set ' + (k + 1))} · ${esc(s.kg)}kg × ${esc(s.reps)} · ${LZ('组间', 'Rest')} ${tlPad(parseInt(s.m, 10) || 0)}:${tlPad(parseInt(s.s, 10) || 0)}</div>`).join('') : ''}
-      </div>`).join('') : `<p class="wo-hint">${LZ('这条记录没有动作明细', 'No exercise details in this record')}</p>`;
-    r.innerHTML = `<div class="wo-top"><button class="wo-back" data-woact="hlist">←</button>
-        <div class="wo-h1">${LZ('训练详情', 'Workout Details')}</div></div>
-      <div class="det-top"><div class="det-type">${woTypeName(rec.t)}</div>
-        <div class="det-date">${esc(woStamp(rec.ts))}</div>
-        <div class="det-time">${LZ('总时长', 'Total')} <b>${woRecTime(rec)}</b></div></div>
-      <div class="det-list">${rows}</div>
-      <div style="text-align:center;margin:26px 14px 44px"><button class="wo-txt" data-woact="delrec" data-id="${rec.id}" style="border:1px solid rgba(255,125,125,.45);border-radius:12px;padding:12px 28px;font-size:14px">${LZ('删除这条记录', 'Delete this record')}</button></div>`;
-    woBind(r);
-  }
-  function woBind(r) {
-    const back = r.querySelector('[data-woact="back"]'); if (back) back.onclick = woClose;
-    r.querySelectorAll('[data-woact]').forEach((el) => {
-      const a = el.dataset.woact;
-      if (a === 'toggle') el.onclick = woToggle;
-      if (a === 'reset') el.onclick = woReset;
-      if (a === 'finish') el.onclick = woFinish;
-      if (a === 'addbox') el.onclick = () => { TL.blocks.push({ name: '', sets: [{ kg: '', reps: '', m: '', s: '' }] }); woRender(); };
-      if (a === 'delbox') el.onclick = () => {
-        const bi = +el.dataset.bk, nm = String(TL.blocks[bi].name || '').trim();
-        woConfirm(LZ('确定删除' + (nm ? '「' + nm + '」' : '这个动作') + '和它的全部组数？', 'Delete ' + (nm ? '"' + nm + '"' : 'this exercise') + ' and all its sets?'), () => {
-          TL.blocks.splice(bi, 1);
-          if (!TL.blocks.length) TL.blocks.push({ name: '', sets: [{ kg: '', reps: '', m: '', s: '' }] });
-          TL.rings = {}; woRender();
-        });
-      };
-      if (a === 'addset') el.onclick = () => {
-        const b = TL.blocks[+el.dataset.bk];
-        if (b.sets.length >= 20) return toast(LZ('最多 20 组', 'Max 20 sets'), '🔢');
-        b.sets.push({ kg: '', reps: '', m: '', s: '' });
-        woRender();
-      };
-      if (a === 'delset') el.onclick = () => {
-        const bi = +el.dataset.bk, si = +el.dataset.set, b = TL.blocks[bi];
-        b.sets.splice(si, 1);
-        if (!b.sets.length) b.sets.push({ kg: '', reps: '', m: '', s: '' });
-        TL.rings = {}; woRender();
-      };
-      if (a === 'addcard') el.onclick = () => { TL.cards.push({ title: '', acc: 0, t0: null, run: false }); woRender(); };
-      if (a === 'delcard') el.onclick = () => {
-        const ci = +el.dataset.ci, nm = String(TL.cards[ci].title || '').trim();
-        woConfirm(LZ('确定删除' + (nm ? '「' + nm + '」' : '这个训练') + '？', 'Delete ' + (nm ? '"' + nm + '"' : 'this cardio') + '?'), () => {
-          TL.cards.splice(ci, 1);
-          if (!TL.cards.length) TL.cards.push({ title: '', acc: 0, t0: null, run: false });
-          woRender();
-        });
-      };
-      if (a === 'ctoggle') el.onclick = () => {
-        const ci = +el.dataset.ci, c = TL.cards[ci];
-        if (c.run) { c.acc = cardSecs(c); c.run = false; c.t0 = null; }
-        else { stopOtherTimers('c' + ci); c.t0 = Date.now(); c.run = true; }
-        paintTimers();
-      };
-      if (a === 'creset') el.onclick = () => {
-        const ci = +el.dataset.ci, c = TL.cards[ci];
-        c.acc = 0; c.run = false; c.t0 = null;
-        paintTimers();
-      };
-      if (a === 'cfinish') el.onclick = woFinishCardio;
-      if (a === 'addstep') el.onclick = () => { if (TL.h.steps.length >= 30) return toast(LZ('最多 30 个动作', 'Max 30 steps'), '🔢'); TL.h.steps.push({ n: '', m: '', s: '' }); woRender(); };
-      if (a === 'delstep') el.onclick = () => {
-        const i = +el.dataset.i, h = TL.h;
-        if (h.steps.length <= 1) return;
-        h.steps.splice(i, 1);
-        if (h.idx >= h.steps.length) { h.idx = h.steps.length - 1; h.done = 0; h.run = false; h.t0 = null; }
-        woRender();
-      };
-      if (a === 'htoggle') el.onclick = () => {
-        const h = TL.h;
-        if (h.idx >= h.steps.length) { h.idx = 0; h.done = 0; h.t0 = null; h.run = false; }
-        if (h.run) { h.done += (Date.now() - h.t0) / 1000; h.run = false; h.t0 = null; }
-        else {
-          if (hPlan() <= 0) return toast(LZ('先给动作设置时间再开始', 'Set a step duration first'), '⏱️');
-          h.t0 = Date.now(); h.run = true;
-        }
-        hiitPaint();
-      };
-      if (a === 'hfinish') el.onclick = () => {
-        const h = TL.h, secs = Math.floor(hElapsed());
-        if (h.idx >= h.steps.length) { woClose(); return; }
-        if (secs <= 0) return toast(LZ('还没开始训练哦', "You haven't started training yet"), '⏸');
-        if (hPlan() <= 0) return toast(LZ('先给动作设置时间', 'Set a duration first'), '⏱');
-        saveRec({
-          t: 'hiit', title: LZ('HIIT 间歇训练', 'HIIT'), secs,
-          sum: Math.min(h.idx + 1, h.steps.length) + '/' + h.steps.length + LZ(' 轮 · ', ' rounds · ') + fmtSec(secs),
-          items: h.steps.map((x) => ({ name: String(x.n).trim() || LZ('全力冲刺', 'ALL OUT'), secs: hStepSecs(x) })),
-        });
-        woClose(); toast(LZ('训练已保存', 'Workout saved'), '🔥');
-      };
-      if (a === 'hlist') el.onclick = () => { TL.view = 'hist'; woRender(); };
-      if (a === 'delrec') el.onclick = (e) => {
-        e.stopPropagation();
-        const id = el.dataset.id;
-        woConfirm(LZ('确定删除这条训练记录？删了就找不回来了', 'Delete this workout record? This cannot be undone.'), () => {
-          const L = fitLog(); L.hist = L.hist.filter((x) => x.id !== id);
-          pruneLog(); persist(); logCloudPush();
-          if (TL.view === 'detail') TL.view = 'hist';
-          woRender(); toast(LZ('已删除', 'Deleted'), '🗑');
-        });
-      };
-    });
-  }
-  function woFinish() {
-    const blocks = [], errs = [];
-    for (let bi = 0; bi < TL.blocks.length; bi++) {
-      const b = TL.blocks[bi], name = String(b.name || '').trim();
-      const anyData = b.sets.some((s) => ['kg', 'reps', 'm', 's'].some((f) => String(s[f] == null ? '' : s[f]).trim() !== ''));
-      if (!name && !anyData) continue;                        /* 整块空的，直接忽略 */
-      if (!name) { errs.push(LZ('有一个动作还没填名称', 'An exercise has no name')); break; }
-      const sets = [];
-      let bad = null;
-      for (let si = 0; si < b.sets.length; si++) {
-        const s = b.sets[si];
-        const v = { kg: String(s.kg).trim(), reps: String(s.reps).trim(), m: String(s.m).trim(), s: String(s.s).trim() };
-        const missZh = [], missEn = [];
-        if (!v.kg) { missZh.push('kg'); missEn.push('kg'); }
-        if (!v.reps) { missZh.push('次数'); missEn.push('reps'); }
-        if (!v.m) { missZh.push('组间分钟'); missEn.push('rest min'); }
-        if (!v.s) { missZh.push('组间秒数'); missEn.push('rest sec'); }
-        if (missZh.length) { bad = { si, missZh, missEn, all: missZh.length === 4 }; break; }
-        sets.push(v);
-      }
-      if (bad) {
-        const zh = bad.all
-          ? '「' + name + '」第' + (bad.si + 1) + '组还是空的，填完整或者删掉这一组'
-          : '「' + name + '」第' + (bad.si + 1) + '组还差：' + bad.missZh.join('、');
-        const en = bad.all
-          ? '"' + name + '" set ' + (bad.si + 1) + ' is empty — fill it or delete the set'
-          : '"' + name + '" set ' + (bad.si + 1) + ' is missing: ' + bad.missEn.join(', ');
-        errs.push(LZ(zh, en)); break;
-      }
-      blocks.push({ name, sets });
-    }
-    if (errs.length) return toast(errs[0], '📝');
-    if (!blocks.length) return toast(LZ('还没有动作记录，请先填动作名称、kg、次数和组间时间，全部填完整才能记录', 'Add an exercise with name, kg, reps and rest time — all required'), '📝');
-    const secs = Math.floor(woSecs());
-    saveRec({
-      t: 'strength', title: LZ('健身训练', 'Strength'), secs,
-      sum: blocks.length + LZ(' 个动作 · ', ' exercises · ') + (secs > 0 ? fmtSec(secs) : LZ('总时长 无', 'no time')),
-      items: blocks,
-    });
-    woClose(); toast(LZ('训练已保存', 'Workout saved'), '💪');
-  }
-  function woFinishCardio() {
-    const items = [];
-    for (const c of TL.cards) {
-      const secs = Math.floor(cardSecs(c)), title = String(c.title || '').trim();
-      if (!title && secs <= 0) continue;
-      if (!title) return toast(LZ('有训练没填名称，填上或删掉它才能记录', 'A cardio block has no name — name it or delete it'), '📝');
-      items.push({ name: title, secs });
-    }
-    if (!items.length) return toast(LZ('还没开始训练哦', "You haven't started training yet"), '⏸');
-    const total = items.reduce((t, i) => t + i.secs, 0);
-    saveRec({
-      t: 'cardio', title: LZ('有氧训练', 'Cardio'), secs: total,
-      sum: items.length + LZ(' 个动作 · ', ' items · ') + fmtSec(total), items,
-    });
-    woClose(); toast(LZ('训练已保存', 'Workout saved'), '🏃');
-  }
-  function woTick() {
-    if (TL.view !== 'run') return;
-    if (TL.kind === 'strength') {
-      if (TL.run || TL.acc) woPaintClock();
-      for (const rid in TL.rings) {
-        const st = TL.rings[rid];
-        if (!st) continue;
-        if (st.run) {
-          if (ringRemain(st) <= 0) { st.run = false; st.done = st.total; }
-          ringPaint(rid);
-        }
-      }
-    } else if (TL.kind === 'cardio') {
-      TL.cards.forEach((c, ci) => { if (c.run || c.acc) cardPaint(ci); });
-    } else if (TL.kind === 'hiit') {
-      const h = TL.h;
-      if (h.run && h.idx < h.steps.length && hRemain() <= 0) {
-        h.done = 0; h.idx++;
-        if (h.idx >= h.steps.length) { h.run = false; saveHiitAuto(); }
-        hiitPaint();
-      } else if (h.run) {
-        hiitPaint();
-      }
-    }
-  }
-  function saveHiitAuto() {
-    const h = TL.h, secs = Math.floor(hElapsed());
-    if (secs <= 0) return;
-    saveRec({
-      t: 'hiit', title: LZ('HIIT 间歇训练', 'HIIT'), secs,
-      sum: h.steps.length + '/' + h.steps.length + LZ(' 轮 · ', ' rounds · ') + fmtSec(secs),
-      items: h.steps.map((x) => ({ name: String(x.n).trim() || LZ('全力冲刺', 'ALL OUT'), secs: hStepSecs(x) })),
-    });
-    toast(LZ('训练已保存', 'Workout saved'), '🔥');
   }
 
   /* ---------------- 佩奇 ---------------- */
@@ -2602,7 +1974,7 @@
           try {
             const r = await sbRpc('pk_garden_like', { p_uid: c.uid, p_token: c.token, p_kind: 'post', p_id: parseInt(bt.dataset.like, 10) });
             if (r && r.ok) load(); else toast('没点上，再试一次', '⚠️');
-          } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+          } catch (err) { toast('网络不太顺，再试一次', '📡'); }
         };
       });
       /* 评论输入展开/收起 */
@@ -2629,7 +2001,7 @@
             if (r && r.ok) { toast('评论已发出', '💬'); cmtAll.add(parseInt(bt.dataset.csend, 10)); load(); }
             else if (r && r.err === 'too_fast') toast('发得太快啦，休息一下再发', '⏳');
             else toast('没发出去，再试一次', '⚠️');
-          } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+          } catch (err) { toast('网络不太顺，再试一次', '📡'); }
         };
       });
       /* 查看更多评论 */
@@ -2656,7 +2028,7 @@
             const r = await sbRpc('pk_garden_delete', { p_uid: c.uid, p_token: c.token, p_id: parseInt(bt.dataset.id, 10) });
             if (r && r.ok) { toast('已从花园删除', '🌷'); load(); }
             else toast('没删掉，再试一次', '⚠️');
-          } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+          } catch (err) { toast('网络不太顺，再试一次', '📡'); }
         };
       });
       /* 删自己的评论 */
@@ -2667,7 +2039,7 @@
             const r = await sbRpc('pk_garden_cmt_delete', { p_uid: c.uid, p_token: c.token, p_id: parseInt(bt.dataset.cdel, 10) });
             if (r && r.ok) { toast('评论已删除', '💬'); load(); }
             else toast('没删掉，再试一次', '⚠️');
-          } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+          } catch (err) { toast('网络不太顺，再试一次', '📡'); }
         };
       });
     };
@@ -2737,7 +2109,7 @@
         } else if (r && r.err === 'img_too_big') { toast('图片太大，换一张小点的', '⚠️'); }
         else if (r && r.err === 'too_fast') { toast('发得太快啦，休息一下再发', '⏳'); }
         else { toast('没发出去，再试一次', '⚠️'); }
-      } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+      } catch (err) { toast('网络不太顺，再试一次', '📡'); }
       btn.disabled = false;
     };
     $('#gardenSend').onclick = post;
@@ -2925,7 +2297,6 @@
       try {
         /* 一码一用：先在云端核销（用过就失效），成功才开通 */
         await sbSync().catch(() => {});
-        logCloudPull().catch(() => {});
         const c = cloudId();
         const res = await sbRpc('pk_code_redeem', { p_uid: c.uid, p_token: c.token, p_code: norm });
         if (res && res.ok) {
@@ -2974,7 +2345,7 @@
     const st = startCal;
     const m = S[st.mod];
     const d = m.cfg.started ? new Date(m.cfg.started) : null;
-    const cur = d ? `${d.getFullYear()}-${tlPad(d.getMonth() + 1)}-${tlPad(d.getDate())}` : '';
+    const cur = d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '';
     sheet(`<h3>📅 打卡开始时间</h3>
       <p class="sheet-sub">选哪天，就从哪天开始算天数（网页、手机版式一致）</p>
       <div class="cal-tabs">${rows.map(([k, nm]) => `<button class="cal-tab ${k === st.mod ? 'on' : ''}" data-ct="${k}">${nm}</button>`).join('')}</div>
@@ -3078,7 +2449,7 @@
     let cells = CAL_W.map((w) => `<i class="cal-cell cal-w">${w}</i>`).join('');
     for (let i = 0; i < firstW; i++) cells += '<i class="cal-cell empty"></i>';
     for (let d = 1; d <= dim; d++) {
-      const ds = `${y}-${tlPad(mo + 1)}-${tlPad(d)}`;
+      const ds = `${y}-${pad2(mo + 1)}-${pad2(d)}`;
       const t = new Date(y, mo, d).getTime();
       let cls = 'cal-cell';
       if (doneSet.has(ds)) cls += ' done';
@@ -3158,12 +2529,7 @@
         body: JSON.stringify(args || {}),
         signal: ctl.signal,
       });
-      if (!res.ok) {
-        /* 云端函数抛出的中文提示（禁言等）透传给界面，别当成普通网络错误 */
-        let m = '';
-        try { m = (JSON.parse(await res.text()) || {}).message || ''; } catch (e) {}
-        throw new Error(m || ('HTTP ' + res.status));
-      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const txt = await res.text();
       return txt ? JSON.parse(txt) : null;
     } finally { clearTimeout(timer); }
@@ -3448,7 +2814,7 @@
         if (r && r.ok) { toast('专属红心已送出', '❤️'); load(); }
         else if (r && r.err === 'blocked') toast('你已被对方拉黑，送不出去', '🚫');
         else toast('没送出去，再试一次', '⚠️');
-      } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+      } catch (err) { toast('网络不太顺，再试一次', '📡'); }
       setTimeout(() => { fb.disabled = false; }, 1500);
     };
   }
@@ -3553,7 +2919,7 @@
           try {
             await sbRpc('pk_del_friend', { p_uid: c.uid, p_token: c.token, p_friend: b.dataset.del });
             toast('已移除', '👋'); load();
-          } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+          } catch (err) { toast('网络不太顺，再试一次', '📡'); }
         };
       });
     };
@@ -3584,7 +2950,7 @@
               if (r && r.ok) { toast('加好啦', '🤝'); b.textContent = '已添加'; b.disabled = true; load(); }
               else if (r && r.err === 'self') toast('这是你自己呀', '🙃');
               else toast('没加上，再试一次', '⚠️');
-            } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+            } catch (err) { toast('网络不太顺，再试一次', '📡'); }
           };
         });
       } catch (err) {
@@ -3776,7 +3142,7 @@
         clearInterval(commTimer); commTimer = null;
         ov.remove();
         toast(`已退出${mt.name}，下次随时再进`, '👋');
-      } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+      } catch (err) { toast('网络不太顺，再试一次', '📡'); }
     };
 
     $('#cpMembers').onclick = async () => {
@@ -3817,7 +3183,7 @@
               if (r && r.ok) { toast('加好啦', '🤝'); b.textContent = '已添加'; b.disabled = true; }
               else if (r && r.err === 'self') toast('这是你自己呀', '🙃');
               else toast('没加上，再试一次', '⚠️');
-            } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+            } catch (err) { toast('网络不太顺，再试一次', '📡'); }
           };
         });
         mpanel.querySelectorAll('[data-cm-blk]').forEach((b) => {
@@ -3870,7 +3236,7 @@
           else toast('没送出去，再试一次', '⚠️');
         }
         else toast('没送出去，再试一次', '⚠️');
-      } catch (err) { toast((err && /禁言/.test(String(err.message))) ? String(err.message) : '网络不太顺，再试一次', '📡'); }
+      } catch (err) { toast('网络不太顺，再试一次', '📡'); }
       setTimeout(() => { cf.disabled = false; }, 1500);
     };
   }
@@ -3928,7 +3294,6 @@
   /* ---------------- 主渲染 ---------------- */
   function render() {
     /* 顶部积分徽章已移除（挡住昵称和 VIP 标识） */
-    lastDay = todayStr();
     const nb = $('#nickBtn');
     if (nb) {
       nb.innerHTML = `<span class="nk-t">${esc(S.nickname || '未命名')}</span>` + (vipOn() ? ' <span class="vip-mini">VIP</span>' : '');
@@ -3992,24 +3357,11 @@
 
   function boot() {
     loadDB();
-    /* 记住上次待的标签页：万一页面被微信/系统回收后重载，也回到原来那页，不会突然变回首页 */
-    try {
-      const lastTab = sessionStorage.getItem('kp_tab');
-      if (lastTab === 'smoke' || lastTab === 'alcohol' || lastTab === 'fit' || lastTab === 'peki') tab = lastTab;
-    } catch (e) {}
-    /* 弹层刚打开/刚关闭的那一下，别让点击穿透到下面的按钮 */
-    const sr = $('#sheetRoot');
-    if (sr) sr.addEventListener('click', (e) => { if (uiBlocked()) { e.stopPropagation(); e.preventDefault(); } }, true);
     $('#pekiIco').innerHTML = QuitArt.pekiAvatar();
     $('#wxLogin').addEventListener('click', openWxAuth);
     const acl = $('#acctLogin');
     if (acl) acl.addEventListener('click', () => openAcctLogin());
-    $$('.tab').forEach((b) => b.addEventListener('click', () => {
-      if (uiBlocked()) return;
-      tab = b.dataset.tab;
-      try { sessionStorage.setItem('kp_tab', tab); } catch (e) {}
-      render(); window.scrollTo(0, 0);
-    }));
+    $$('.tab').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
     $('#nickBtn').addEventListener('click', openNickEdit);
     /* 佩奇社区进入按钮（三个群各自独立，事件委托） */
     document.addEventListener('click', (e) => {
@@ -4031,7 +3383,7 @@
           ${new URLSearchParams(location.search).has('sync') ? `<button class="menu-row" id="mSync"><span>☁️</span><div><b>云同步</b><small>同步状态诊断（调试入口）</small></div></button>` : ''}
           ${S.acct ? '' : `<button class="menu-row" id="mRecCode"><span>🛟</span><div><b>存档找回码</b><small>${S.recCode ? esc(S.recCode) : '重装 / 换手机后凭码找回这份记录'}</small></div></button>`}
           <button class="menu-row" id="mService"><span>💬</span><div><b>联系客服</b><small>加微信，问题随时找我</small></div></button>
-          <button class="menu-row" id="mLang"><span>🌐</span><div><b>${EN ? 'Language' : '语言'}</b><small>${EN ? 'English · Chinese' : '中文 · 英文'}</small></div></button>
+          <button class="menu-row" id="mLang"><span>🌐</span><div><b>${(() => { try { return window.KKI18N.names()[window.KKI18N.lang()] || '语言'; } catch (e) { return EN ? 'Language' : '语言'; } })()}</b><small>${(() => { try { return (window.KKI18N.lang() === 'zh' ? '15 种语言可选' : '15 languages'); } catch (e) { return EN ? 'English · Chinese' : '中文 · 英文'; } })()}</small></div></button>
           <button class="menu-row danger" id="mLogout"><span>🚪</span><div><b>退出登录</b><small>记录会保留，可重新登录</small></div></button>
         </div>`);
       const ma = $('#mApk');
@@ -4057,21 +3409,17 @@
       if (on) QuitMusic.play(); else QuitMusic.stop();
       toast(on ? '音乐已开启' : '音乐已关闭', '🎵');
     });
-    // 跨天刷新：只在这三种情况下动页面，平时不重建（重建会跳滚动位置、也容易误触）
+    // 数据持续刷新（每分钟）
     setInterval(() => {
       if (!S) return;
       if (tab === 'peki') { updatePekiBtns(); return; }
-      if ($('.sheet-mask') || $('#woRoot') || $('#communityOv')) return;
-      if (lastDay !== todayStr()) {
-        lastDay = todayStr();
-        const y = window.scrollY;
-        render();
-        window.scrollTo(0, y);
-        return;
-      }
-      const cb = $('#clockBanner');
-      if (cb) cb.textContent = clockText();
-    }, 30000);
+      const ae = document.activeElement;
+      if (ae && ae.tagName === 'INPUT') return;
+      if ($('.sheet-mask')) return;
+      const y = window.scrollY;
+      render();
+      window.scrollTo(0, y);
+    }, 10000);
     // 佩奇按钮冷却倒计时
     setInterval(() => { if (S && tab === 'peki' && !$('.sheet-mask')) updatePekiBtns(); }, 1000);
 
