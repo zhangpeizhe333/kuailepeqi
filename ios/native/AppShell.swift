@@ -17,6 +17,17 @@ import AuthenticationServices
  *        vip_forever  ¥188    永久会员
  */
 
+/* Apple Storefront 的 countryCode 是 ISO 3166-1 alpha-3（"CHN"/"USA"），
+   而页面与国家语言表用的是 alpha-2（"CN"/"US"）。这里统一转换。 */
+let A3_TO_A2: [String: String] = ["ABW": "AW", "AFG": "AF", "AGO": "AO", "AIA": "AI", "ALA": "AX", "ALB": "AL", "AND": "AD", "ARE": "AE", "ARG": "AR", "ARM": "AM", "ASM": "AS", "ATA": "AQ", "ATF": "TF", "ATG": "AG", "AUS": "AU", "AUT": "AT", "AZE": "AZ", "BDI": "BI", "BEL": "BE", "BEN": "BJ", "BES": "BQ", "BFA": "BF", "BGD": "BD", "BGR": "BG", "BHR": "BH", "BHS": "BS", "BIH": "BA", "BLM": "BL", "BLR": "BY", "BLZ": "BZ", "BMU": "BM", "BOL": "BO", "BRA": "BR", "BRB": "BB", "BRN": "BN", "BTN": "BT", "BVT": "BV", "BWA": "BW", "CAF": "CF", "CAN": "CA", "CCK": "CC", "CHE": "CH", "CHL": "CL", "CHN": "CN", "CIV": "CI", "CMR": "CM", "COD": "CD", "COG": "CG", "COK": "CK", "COL": "CO", "COM": "KM", "CPV": "CV", "CRI": "CR", "CUB": "CU", "CUW": "CW", "CXR": "CX", "CYM": "KY", "CYP": "CY", "CZE": "CZ", "DEU": "DE", "DJI": "DJ", "DMA": "DM", "DNK": "DK", "DOM": "DO", "DZA": "DZ", "ECU": "EC", "EGY": "EG", "ERI": "ER", "ESH": "EH", "ESP": "ES", "EST": "EE", "ETH": "ET", "FIN": "FI", "FJI": "FJ", "FLK": "FK", "FRA": "FR", "FRO": "FO", "FSM": "FM", "GAB": "GA", "GBR": "GB", "GEO": "GE", "GGY": "GG", "GHA": "GH", "GIB": "GI", "GIN": "GN", "GLP": "GP", "GMB": "GM", "GNB": "GW", "GNQ": "GQ", "GRC": "GR", "GRD": "GD", "GRL": "GL", "GTM": "GT", "GUF": "GF", "GUM": "GU", "GUY": "GY", "HKG": "HK", "HMD": "HM", "HND": "HN", "HRV": "HR", "HTI": "HT", "HUN": "HU", "IDN": "ID", "IMN": "IM", "IND": "IN", "IOT": "IO", "IRL": "IE", "IRN": "IR", "IRQ": "IQ", "ISL": "IS", "ISR": "IL", "ITA": "IT", "JAM": "JM", "JEY": "JE", "JOR": "JO", "JPN": "JP", "KAZ": "KZ", "KEN": "KE", "KGZ": "KG", "KHM": "KH", "KIR": "KI", "KNA": "KN", "KOR": "KR", "KWT": "KW", "LAO": "LA", "LBN": "LB", "LBR": "LR", "LBY": "LY", "LCA": "LC", "LIE": "LI", "LKA": "LK", "LSO": "LS", "LTU": "LT", "LUX": "LU", "LVA": "LV", "MAC": "MO", "MAF": "MF", "MAR": "MA", "MCO": "MC", "MDA": "MD", "MDG": "MG", "MDV": "MV", "MEX": "MX", "MHL": "MH", "MKD": "MK", "MLI": "ML", "MLT": "MT", "MMR": "MM", "MNE": "ME", "MNG": "MN", "MNP": "MP", "MOZ": "MZ", "MRT": "MR", "MSR": "MS", "MTQ": "MQ", "MUS": "MU", "MWI": "MW", "MYS": "MY", "MYT": "YT", "NAM": "NA", "NCL": "NC", "NER": "NE", "NFK": "NF", "NGA": "NG", "NIC": "NI", "NIU": "NU", "NLD": "NL", "NOR": "NO", "NPL": "NP", "NRU": "NR", "NZL": "NZ", "OMN": "OM", "PAK": "PK", "PAN": "PA", "PCN": "PN", "PER": "PE", "PHL": "PH", "PLW": "PW", "PNG": "PG", "POL": "PL", "PRI": "PR", "PRK": "KP", "PRT": "PT", "PRY": "PY", "PSE": "PS", "PYF": "PF", "QAT": "QA", "REU": "RE", "ROU": "RO", "RUS": "RU", "RWA": "RW", "SAU": "SA", "SDN": "SD", "SEN": "SN", "SGP": "SG", "SGS": "GS", "SHN": "SH", "SJM": "SJ", "SLB": "SB", "SLE": "SL", "SLV": "SV", "SMR": "SM", "SOM": "SO", "SPM": "PM", "SRB": "RS", "SSD": "SS", "STP": "ST", "SUR": "SR", "SVK": "SK", "SVN": "SI", "SWE": "SE", "SWZ": "SZ", "SXM": "SX", "SYC": "SC", "SYR": "SY", "TCA": "TC", "TCD": "TD", "TGO": "TG", "THA": "TH", "TJK": "TJ", "TKL": "TK", "TKM": "TM", "TLS": "TL", "TON": "TO", "TTO": "TT", "TUN": "TN", "TUR": "TR", "TUV": "TV", "TWN": "TW", "TZA": "TZ", "UGA": "UG", "UKR": "UA", "UMI": "UM", "URY": "UY", "USA": "US", "UZB": "UZ", "VAT": "VA", "VCT": "VC", "VEN": "VE", "VGB": "VG", "VIR": "VI", "VNM": "VN", "VUT": "VU", "WLF": "WF", "WSM": "WS", "YEM": "YE", "ZAF": "ZA", "ZMB": "ZM", "ZWE": "ZW"]
+
+func iso2(_ code: String?) -> String {
+    let c = (code ?? "").uppercased()
+    if c.count == 2 { return c }
+    if c.count == 3 { return A3_TO_A2[c] ?? "" }
+    return ""
+}
+
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
@@ -25,7 +36,32 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        let window = UIWindow(frame: UIScreen.main.bounds)
+        /* iOS 13 起使用 UIScene 生命周期，界面在 SceneDelegate 中创建。
+           iOS 26/27 起，未适配 Scene 生命周期的 App 会在启动时被系统终止（表现为闪退），
+           这里做完整适配以保证 iOS 27 正常启动。 */
+        return true
+    }
+
+    /* 指定使用 SceneDelegate 创建窗口（iOS 13+ 支持，iOS 27 强制要求） */
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let cfg = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        cfg.delegateClass = SceneDelegate.self
+        return cfg
+    }
+}
+
+/* 场景代理：负责创建窗口与根控制器（替代旧版 AppDelegate 里直接建 window） */
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
+               options connectionOptions: UIScene.ConnectionOptions) {
+        guard let ws = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: ws)
         let vc = ShellViewController()
         window.rootViewController = vc
         window.makeKeyAndVisible()
@@ -33,7 +69,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         IAPManager.shared.webView = vc.webView
         IAPManager.shared.start()
         AuthManager.shared.webView = vc.webView
-        return true
     }
 }
 
@@ -51,9 +86,27 @@ final class ShellViewController: UIViewController, WKNavigationDelegate {
         content.add(IAPScriptHandler.shared, name: "iap")
         content.add(AuthScriptHandler.shared, name: "apple")
         content.add(AuthScriptHandler.shared, name: "google")
+        /* 关键：在网页任何脚本执行之前注入商店地区与系统语言，
+           i18n.js 的 detect() 首帧即可据此选出正确默认语言。 */
+        /* 国家/地区以 App Store 商店地区为准（StoreKit 同步接口，首帧即可用）；
+           拿不到时才退回设备地区。这样可以保证中国区账号不会被设备地区误判。 */
+        let storeCode = iso2(SKPaymentQueue.default().storefront?.countryCode)
+        let regionCode = storeCode.isEmpty ? (Locale.current.regionCode ?? "").uppercased() : storeCode
+        let bootLang = Locale.preferredLanguages.first ?? "en"
+        let escBoot = bootLang.replacingOccurrences(of: "\\", with: "\\\\")
+                               .replacingOccurrences(of: "\"", with: "\\\"")
+        let isCNBoot = regionCode == "CN"
+        var bootJS = "window.__SYS_COUNTRY=\"\(regionCode)\";window.__SYS_LANG=\"\(escBoot)\";window.__CN_STORE=\(isCNBoot ? "true" : "false");"
+        if isCNBoot {
+            bootJS += "document.addEventListener('DOMContentLoaded',function(){document.documentElement.classList.add('cn-store')});"
+        }
+        content.addUserScript(WKUserScript(source: bootJS,
+                                           injectionTime: .atDocumentStart,
+                                           forMainFrameOnly: true))
         cfg.userContentController = content
 
-        view.backgroundColor = UIColor(red: 0x10/255.0, green: 0x0c/255.0, blue: 0x1e/255.0, alpha: 1)
+        /* 状态栏那条底色必须和网页顶栏一致（#171227），否则顶部会露出一条更深的色带 */
+        view.backgroundColor = UIColor(red: 0x17/255.0, green: 0x12/255.0, blue: 0x27/255.0, alpha: 1)
         webView = WKWebView(frame: .zero, configuration: cfg)
         webView.navigationDelegate = self
         webView.scrollView.contentInsetAdjustmentBehavior = .never
@@ -112,14 +165,16 @@ final class ShellViewController: UIViewController, WKNavigationDelegate {
        非 CN 区不注入，功能保持完整。地区取自 StoreKit 的 Storefront（账户商店地区）。 */
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Task { @MainActor in
-            let country = await Storefront.current?.countryCode
-            let isCN = (country ?? "").uppercased() == "CN"
-            print("[region] App Store country=\(country ?? "nil") isCN=\(isCN)")
+            let rawCountry = await Storefront.current?.countryCode
+            let country = iso2(rawCountry)
+            let isCN = country == "CN"
+            print("[region] App Store country=\(country.isEmpty ? "nil" : country) isCN=\(isCN)")
             let sysLang = Locale.preferredLanguages.first ?? "en"
             let escLang = sysLang.replacingOccurrences(of: "\\", with: "\\\\")
                                   .replacingOccurrences(of: "\"", with: "\\\"")
             let langJS = "window.__SYS_LANG=\"\(escLang)\";"
-            let js = langJS + (isCN
+            let js = langJS + "window.__SYS_COUNTRY=\"\(country)\";"
+                   + (isCN
                 ? "window.__CN_STORE=true;document.documentElement.classList.add('cn-store');"
                 : "window.__CN_STORE=false;document.documentElement.classList.remove('cn-store');")
             webView.evaluateJavaScript(js, completionHandler: nil)
