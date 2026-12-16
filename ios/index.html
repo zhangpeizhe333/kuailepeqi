@@ -3,6 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<script>/* App 内 WebView 已由原生让出系统栏 → 顶部只留很小的一段，
+   否则 iOS / 安卓顶部会空太多（网页版仍走 env(safe-area-inset-top)） */
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    if (window.__SYS_COUNTRY || location.protocol === 'file:' || /;\s*wv\)/.test(ua)) {
+      document.documentElement.className += ' app-shell';
+    }
+  } catch (e) {}
+})();</script>
+
 <title>快乐佩奇：戒烟戒酒跟我走</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#171227">
@@ -16,7 +27,7 @@
 (function () {
   var v = 'v' + Date.now();
   document.write('<link rel="stylesheet" href="style.css?' + v + '">');
-  ['i18n.js', 'art.js', 'music.js', 'iap.js', 'game.js'].forEach(function (f) {
+  ['i18n.js', 'health52.js', 'art.js', 'music.js', 'iap.js', 'game.js'].forEach(function (f) {
     document.write('<script src="' + f + '?' + v + '"><\/script>');
   });
 })();
@@ -69,6 +80,7 @@
     <button id="acctLogin" class="acct-btn">
       <span>🔑</span> 账号密码登录
     </button>
+    <label class="login-agree" id="loginAgree"><input type="checkbox" id="loginAgreeChk"><span>我已阅读并同意 <a href="terms.html">用户协议</a> · <a href="privacy.html">隐私政策</a></span></label>
     <button id="guestLogin" class="guest-link">先逛逛，稍后再登录</button>
     <p class="muted tiny" style="text-align:center;margin-top:14px">登录后可在不同手机找回记录</p>
   </div>
@@ -106,7 +118,7 @@
     </div>
     <div class="topbar-acts">
       <button id="dmBell" class="icon-btn" title="私信消息">✉️</button>
-      <button id="musicBtn" class="icon-btn" title="音乐：卡农（可关闭）">🎵</button>
+      <button id="musicBtn" class="icon-btn" title="背景音乐（默认关闭，点击开启）">🎵</button>
       <button id="menuBtn" class="icon-btn" title="菜单">☰</button>
     </div>
   </header>

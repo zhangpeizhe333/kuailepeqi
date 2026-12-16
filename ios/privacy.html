@@ -5,59 +5,121 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>快乐佩奇 · 隐私政策</title>
 <style>
-  body { max-width: 720px; margin: 0 auto; padding: 28px 20px 60px; font: 15px/1.9 -apple-system, "PingFang SC", sans-serif; color: #2a2a35; }
-  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
-  .meta { color: #888; font-size: 13px; }
-  ul { padding-left: 22px; }
+  :root{--bg:#0f0c1b;--card:#1b1630;--txt:#ece8f7;--sub:#a89fc0;--acc:#ffcf5c;--line:#2e2648}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.85 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:0 0 60px}
+  .wrap{max-width:720px;margin:0 auto;padding:26px 20px}
+  h1{font-size:21px;margin:0 0 6px;color:var(--acc)}
+  h2{font-size:16px;margin:26px 0 8px;color:var(--acc)}
+  .meta{color:var(--sub);font-size:12.5px;margin:0 0 18px}
+  p,li{color:var(--txt)} ul{padding-left:22px;margin:6px 0} li{margin:5px 0}
+  b{color:#fff}
+  .langbar{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+  .backbtn{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .langbar button{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .langbar button.on{background:var(--acc);color:#2a1f0a;border-color:var(--acc);font-weight:700}
+  .sec{display:none} .sec.on{display:block}
+  .foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px}
+  a{color:var(--acc)}
 </style>
 </head>
-<body>
-<h1>戒烟戒酒跟我走 · 隐私政策</h1>
-<p class="meta">更新日期：2026 年 11 月 13 日</p>
+<body><div class="wrap">
+<div class="langbar"><button type="button" data-l="zh" class="on">中文</button><button type="button" data-l="en">English</button><button type="button" class="backbtn" onclick="goBack()">‹ 返回 / Back</button></div>
 
+<div class="sec on" data-sec="zh">
+<h1>快乐佩奇：戒烟戒酒跟我走 · 隐私政策</h1>
+<p class="meta">更新日期：2026 年 11 月 10 日</p>
 <h2>一、我们收集哪些信息</h2>
 <ul>
   <li><b>游戏昵称与头像</b>：你在游戏内自定义的昵称和表情头像，用于好友与社区展示。</li>
   <li><b>打卡记录</b>：戒烟、戒酒、运动的打卡天数与设置，用于展示你的坚持进度。</li>
   <li><b>账号信息</b>：如果你使用账号密码登录，我们保存账号名与加密后的密码（不保存明文密码）。</li>
-  <li><b>聊天内容</b>：你在社区群和私信中发送的内容，以及悄悄话内容（仅保存在你的设备上）。</li>
-  <li><b>购买记录</b>：通过 App Store 完成的会员购买记录。</li>
+  <li><b>聊天内容</b>：你在社区群和私信中发送的内容；悄悄话内容仅保存在你的设备上。</li>
+  <li><b>购买记录</b>：通过应用商店完成的会员购买记录。</li>
 </ul>
-
 <h2>二、信息的使用</h2>
 <ul>
   <li>为你提供游戏功能：存档、好友、社区、会员权益。</li>
   <li>你的悄悄话内容<b>仅保存在本机</b>，不会上传，我们无法查看。</li>
   <li>我们不会出售你的任何个人信息，不会向第三方共享用于广告目的。</li>
 </ul>
-
 <h2>三、儿童隐私</h2>
 <p>本游戏面向大众，包含轻松健康的戒烟戒酒鼓励内容。若你是未满 14 周岁的儿童，请在监护人陪同下使用，并由监护人代为阅读本政策。</p>
-
 <h2>四、数据存储与安全</h2>
 <ul>
   <li>本机数据保存在你的设备上；云端数据使用加密连接（HTTPS）传输。</li>
   <li>账号密码使用 bcrypt 加密存储。</li>
   <li>你可以随时在游戏内删除自己的登录记录或消息记录。</li>
 </ul>
-
 <h2>五、你的权利</h2>
 <ul>
   <li>随时修改昵称、删除聊天记录、删除登录存档。</li>
-  <li>如需彻底删除云端数据，请通过 App Store 页面展示的支持邮箱联系我们。</li>
+  <li>如需彻底删除云端数据，可通过应用内「我的账号 → 注销账号」完成，或联系客服。</li>
 </ul>
-
-<h2 id="privacy-choices">六、你的隐私选择（数据删除与导出）</h2>
-<p>你可以随时行使以下权利，无需说明理由：</p>
-<ul>
-  <li><b>删除账号与云端数据</b>：在 App 内「我的 → 我的账号」中退出登录后，发送邮件至下方邮箱，注明你的昵称或账号名，我们会在 <b>7 个工作日内</b>删除你的云端存档、社区帖子、聊天记录与账号信息。</li>
-  <li><b>删除单条内容</b>：花园帖子、聊天消息可在 App 内直接删除；被删除的内容立即从服务器移除。</li>
-  <li><b>导出你的数据</b>：发送邮件申请，我们会在 7 个工作日内以 JSON 或表格形式提供你的打卡记录、帖子与聊天记录副本。</li>
-  <li><b>撤回同意 / 退出个性化</b>：本 App 不做广告投放、不做跨 App 跟踪，因此没有需要关闭的个性化广告选项；卸载 App 即可停止一切本机数据收集。</li>
-  <li><b>联系邮箱</b>：849998116@qq.com（邮件标题请注明「隐私请求」）。</li>
-</ul>
-
-<h2>七、隐私政策变更</h2>
+<h2>六、隐私政策变更</h2>
 <p>政策更新后会在本页面发布并更新日期。继续使用游戏即表示接受更新后的政策。</p>
+<p class="foot">完整<a href="terms.html">用户服务协议</a>请点击查看。</p>
+</div>
+
+<div class="sec" data-sec="en">
+<h1>Kuaile Peiqi · Privacy Policy</h1>
+<p class="meta">Last updated: November 10, 2026</p>
+<h2>1. Information We Collect</h2>
+<ul>
+  <li><b>Nickname & avatar</b>: your in-game nickname and emoji avatar, shown to friends and the community.</li>
+  <li><b>Check-in records</b>: your smoking/alcohol/workout check-in days and settings, used to show your progress.</li>
+  <li><b>Account info</b>: if you sign in with a username and password, we store the username and an encrypted password (never plain text).</li>
+  <li><b>Chat content</b>: messages you send in groups and direct messages; "whisper" content stays only on your device.</li>
+  <li><b>Purchase records</b>: membership purchases made through the app store.</li>
+</ul>
+<h2>2. How We Use Information</h2>
+<ul>
+  <li>To provide app features: saves, friends, community, and membership benefits.</li>
+  <li>Your "whisper" content is <b>stored only on your device</b> and is never uploaded; we cannot view it.</li>
+  <li>We do not sell your personal information or share it with third parties for advertising.</li>
+</ul>
+<h2>3. Children's Privacy</h2>
+<p>This app is for a general audience with light, healthy content encouraging quitting smoking and alcohol. If you are under 14, please use it with a guardian who has read this policy on your behalf.</p>
+<h2>4. Data Storage & Security</h2>
+<ul>
+  <li>Local data stays on your device; cloud data is transmitted over encrypted connections (HTTPS).</li>
+  <li>Passwords are stored using bcrypt hashing.</li>
+  <li>You can delete your login or message records in the app at any time.</li>
+</ul>
+<h2>5. Your Rights</h2>
+<ul>
+  <li>Edit your nickname, delete chats, or delete your save at any time.</li>
+  <li>To fully delete cloud data, use "My Account → Delete Account" in the app, or contact support.</li>
+</ul>
+<h2>6. Changes to This Policy</h2>
+<p>Updates will be posted here with a revised date. Continued use of the app means you accept the updated policy.</p>
+<p class="foot">See the full <a href="terms.html">Terms of Use</a>.</p>
+</div>
+</div>
+<script>
+(function(){
+  function pick(l){
+    var zh = /^(zh|ja|ko|zh-TW)$/.test(l);
+    var g = zh ? 'zh' : 'en';
+    document.querySelectorAll('.langbar button[data-l]').forEach(function(b){ b.classList.toggle('on', b.dataset.l===g); });
+    document.querySelectorAll('.sec').forEach(function(s){ s.classList.toggle('on', s.dataset.sec===g); });
+    document.documentElement.lang = (g==='zh'?'zh-CN':'en');
+  }
+  var l='zh';
+  try{ if(window.KKI18N&&KKI18N.lang) l=KKI18N.lang(); }catch(e){}
+  var q=new URLSearchParams(location.search).get('lang');
+  if(q) l=q;
+  else if(!/^zh/.test(l) && !/^(zh|ja|ko)$/.test(l)){
+    try{ l = navigator.language || 'en'; }catch(e){}
+  }
+  pick(l);
+  document.querySelectorAll('.langbar button[data-l]').forEach(function(b){
+    b.onclick=function(){ pick(b.dataset.l); };
+  });
+})();
+</script>
+<script>
+function goBack(){ try{ if(history.length>1) history.back(); else location.href='index.html'; }catch(e){ location.href='index.html'; } }
+</script>
 </body>
 </html>

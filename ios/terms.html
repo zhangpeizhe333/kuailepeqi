@@ -5,40 +5,117 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>快乐佩奇 · 用户服务协议</title>
 <style>
-  body { max-width: 720px; margin: 0 auto; padding: 28px 20px 60px; font: 15px/1.9 -apple-system, "PingFang SC", sans-serif; color: #2a2a35; }
-  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
-  .meta { color: #888; font-size: 13px; } ul { padding-left: 22px; }
+  :root{--bg:#0f0c1b;--card:#1b1630;--txt:#ece8f7;--sub:#a89fc0;--acc:#ffcf5c;--line:#2e2648}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.85 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:0 0 60px}
+  .wrap{max-width:720px;margin:0 auto;padding:26px 20px}
+  h1{font-size:21px;margin:0 0 6px;color:var(--acc)}
+  h2{font-size:16px;margin:26px 0 8px;color:var(--acc)}
+  .meta{color:var(--sub);font-size:12.5px;margin:0 0 18px}
+  p,li{color:var(--txt)} ul{padding-left:22px;margin:6px 0} li{margin:5px 0}
+  b{color:#fff}
+  .langbar{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+  .backbtn{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .langbar button{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .langbar button.on{background:var(--acc);color:#2a1f0a;border-color:var(--acc);font-weight:700}
+  .sec{display:none} .sec.on{display:block}
+  .foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px}
+  a{color:var(--acc)}
 </style>
 </head>
-<body>
+<body><div class="wrap">
+<div class="langbar"><button type="button" data-l="zh" class="on">中文</button><button type="button" data-l="en">English</button><button type="button" class="backbtn" onclick="goBack()">‹ 返回 / Back</button></div>
+
+<div class="sec on" data-sec="zh">
 <h1>快乐佩奇：戒烟戒酒跟我走 · 用户服务协议</h1>
 <p class="meta">更新日期：2026 年 11 月 10 日</p>
-
 <h2>一、服务内容</h2>
 <p>本应用提供戒烟、戒酒、运动打卡工具与社区鼓励功能，包含免费功能与付费「陪伴会员」服务。</p>
-
 <h2>二、付费与会员</h2>
 <ul>
-  <li>「陪伴会员」通过 App Store 内购买（IAP）完成，价格以 App Store 展示为准。</li>
-  <li>会员方案：¥8（30 天）、¥88（365 天）、¥188（永久）。均为一次性购买，<b>不自动续费</b>，到期可再次购买。</li>
+  <li>「陪伴会员」通过应用内购买完成，价格以应用商店展示为准。</li>
+  <li>会员方案均为一次性购买，<b>不自动续费</b>，到期可再次购买。</li>
   <li>购买立即生效，权益与账号绑定；更换设备后可在同一账号下恢复购买。</li>
-  <li>兑换码由 App Store 活动发放，每个兑换码仅可使用一次。</li>
-  <li>购买退款按 Apple 官方退款流程处理（reportaproblem.apple.com）。</li>
+  <li>兑换码由官方活动发放，每个兑换码仅可使用一次。</li>
+  <li>购买退款按对应应用商店（App Store / Google Play）官方退款流程处理。</li>
 </ul>
-
 <h2>三、用户行为规范</h2>
 <ul>
   <li>社区与私信中请文明发言，禁止发布违法违规、骚扰他人或不良导向的内容。</li>
   <li>你可以拉黑、删除、举报他人内容；对违规账号我们有权停止其社区功能。</li>
 </ul>
-
-<h2>四、健康提示</h2>
+<h2>四、账号规则</h2>
+<ul>
+  <li>注册账号需 6-30 位，可使用字母、数字和符号，不能包含空格。</li>
+  <li>密码需 6-30 位，且至少包含字母、数字、符号中的两类。</li>
+  <li>请妥善保管账号密码，因泄露造成的损失由用户自行承担。</li>
+</ul>
+<h2>五、健康提示</h2>
 <p>本应用是鼓励戒烟戒酒的工具，不构成医疗建议。戒断反应明显时请寻求专业医疗帮助。</p>
-
-<h2>五、免责声明</h2>
+<h2>六、免责声明</h2>
 <p>因不可抗力、网络故障、设备更换且未使用账号登录导致的记录丢失，我们不承担赔偿责任。</p>
+<h2>七、协议变更与终止</h2>
+<p>你可以随时停止使用并卸载本应用。协议更新后会在本页面发布并更新日期。</p>
+<p class="foot">使用本应用即表示你已阅读并同意本协议及<a href="privacy.html">隐私政策</a>。</p>
+</div>
 
-<h2>六、协议变更与终止</h2>
-<p>你可以随时停止使用并卸载本应用。协议更新后在本页面发布。</p>
+<div class="sec" data-sec="en">
+<h1>Kuaile Peiqi · Terms of Use</h1>
+<p class="meta">Last updated: November 10, 2026</p>
+<h2>1. Service</h2>
+<p>This app provides tools for quitting smoking and alcohol, workout check-ins, and community encouragement, including free features and a paid "Companion Membership".</p>
+<h2>2. Payments & Membership</h2>
+<ul>
+  <li>The Companion Membership is purchased in-app; prices are as shown in the app store.</li>
+  <li>All plans are one-time purchases and <b>do not auto-renew</b>; you may purchase again after expiry.</li>
+  <li>Purchase takes effect immediately and benefits are tied to your account; you can restore them on another device with the same account.</li>
+  <li>Redemption codes are issued by official events and each code can be used once.</li>
+  <li>Refunds follow the official process of the respective store (App Store / Google Play).</li>
+</ul>
+<h2>3. User Conduct</h2>
+<ul>
+  <li>Be civil in the community and direct messages. Illegal, harassing, or harmful content is prohibited.</li>
+  <li>You may block, delete, or report others' content; we may disable community features for violating accounts.</li>
+</ul>
+<h2>4. Account Rules</h2>
+<ul>
+  <li>Usernames must be 6-30 characters and may contain letters, digits and symbols, but no spaces.</li>
+  <li>Passwords must be 6-30 characters and contain at least two of: letters, digits, symbols.</li>
+  <li>Keep your credentials safe; you are responsible for losses caused by disclosure.</li>
+</ul>
+<h2>5. Health Notice</h2>
+<p>This app is a tool to encourage quitting smoking and alcohol; it is not medical advice. Seek professional medical help if withdrawal symptoms are significant.</p>
+<h2>6. Disclaimer</h2>
+<p>We are not liable for data loss caused by force majeure, network failure, or device change without account login.</p>
+<h2>7. Changes & Termination</h2>
+<p>You may stop using and uninstall the app at any time. Updates to these terms will be posted here with a revised date.</p>
+<p class="foot">By using this app you agree to these Terms and the <a href="privacy.html">Privacy Policy</a>.</p>
+</div>
+</div>
+<script>
+(function(){
+  function pick(l){
+    var zh = /^(zh|ja|ko|zh-TW)$/.test(l);
+    var g = zh ? 'zh' : 'en';
+    document.querySelectorAll('.langbar button[data-l]').forEach(function(b){ b.classList.toggle('on', b.dataset.l===g); });
+    document.querySelectorAll('.sec').forEach(function(s){ s.classList.toggle('on', s.dataset.sec===g); });
+    document.documentElement.lang = (g==='zh'?'zh-CN':'en');
+  }
+  var l='zh';
+  try{ if(window.KKI18N&&KKI18N.lang) l=KKI18N.lang(); }catch(e){}
+  var q=new URLSearchParams(location.search).get('lang');
+  if(q) l=q;
+  else if(!/^zh/.test(l) && !/^(zh|ja|ko)$/.test(l)){
+    try{ l = navigator.language || 'en'; }catch(e){}
+  }
+  pick(l);
+  document.querySelectorAll('.langbar button[data-l]').forEach(function(b){
+    b.onclick=function(){ pick(b.dataset.l); };
+  });
+})();
+</script>
+<script>
+function goBack(){ try{ if(history.length>1) history.back(); else location.href='index.html'; }catch(e){ location.href='index.html'; } }
+</script>
 </body>
 </html>
