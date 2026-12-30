@@ -4978,7 +4978,8 @@
           <button class="menu-row" id="mLegal"><span>📄</span><div><b>${LZ('用户协议与隐私政策', 'Terms & Privacy Policy')}</b><small>${LZ('点击查看服务条款与隐私说明', 'View terms and privacy policy')}</small></div></button>
 
           <button class="menu-row danger" id="mLogout"><span>🚪</span><div><b>退出登录</b><small>记录会保留，可重新登录</small></div></button>
-        </div>`);
+        </div>
+        <p class="beian-line"><a href="https://beian.miit.gov.cn">豫ICP备2026063764号-3A</a></p>`);
       $('#mShare').onclick = shareSheet;
       $('#mVip').onclick = vipSheet;
       const mac = $('#mAccount');

@@ -1693,6 +1693,8 @@ body { background-color: #171227; }
 .login-agree a, .agree-row a { color: #ffcf5c; text-decoration: underline; text-underline-offset: 2px; }
 .agree-box { margin: 12px 0 4px; }
 .login-agree.shake { animation: ag-shake .4s; }
+.beian-line { text-align: center; font-size: 11px; line-height: 1.5; color: var(--muted, #a89fc0); margin: 10px 0 2px; }
+.beian-line a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @keyframes ag-shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-3px)} 80%{transform:translateX(3px)} }
 html.lang-ar .login-agree, html.lang-ar .agree-row { text-align: right; }
 
